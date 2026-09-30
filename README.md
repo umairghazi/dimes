@@ -49,6 +49,18 @@ npm run dev
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 
+## Backend Tests
+
+```bash
+npm test
+npm run test:coverage
+npm run test:typecheck
+```
+
+Vitest covers finance utilities, services, repositories, controllers, middleware, authentication,
+Supabase client scoping, error handling, and route registration. Coverage thresholds are enforced in
+`backend/vitest.config.ts`; the HTML report is generated in `backend/coverage/`.
+
 ## App Routes
 
 - `/` - monthly summary

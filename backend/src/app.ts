@@ -27,16 +27,35 @@ const importRateLimit = rateLimit({
   message: { error: "Too many imports. Please try again later.", code: "RATE_LIMITED" },
 });
 
+export function httpLogLevel(_req: unknown, res: { statusCode: number }): "info" | "warn" | "error" {
+  if (res.statusCode >= 500) return "error";
+  if (res.statusCode >= 400) return "warn";
+  return "info";
+}
+
+export function serializeRequest(req: { method?: string; url?: string }) {
+  return { method: req.method, url: req.url };
+}
+
+export function serializeResponse(res: { statusCode?: number }) {
+  return { statusCode: res.statusCode };
+}
+
+export function healthHandler(_req: express.Request, res: express.Response): void {
+  res.json({ status: "ok" });
+}
+
+export function disableFinanceCaching(_req: express.Request, res: express.Response, next: express.NextFunction): void {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}
+
 app.use(pinoHttp({
   logger,
-  customLogLevel: (_req, res) => {
-    if (res.statusCode >= 500) return "error";
-    if (res.statusCode >= 400) return "warn";
-    return "info";
-  },
+  customLogLevel: httpLogLevel,
   serializers: {
-    req: (req) => ({ method: req.method, url: req.url }),
-    res: (res) => ({ statusCode: res.statusCode }),
+    req: serializeRequest,
+    res: serializeResponse,
   },
 }));
 app.use(helmet());
@@ -47,13 +66,10 @@ app.use(
 );
 app.use(express.json({ limit: "1mb", strict: true }));
 
-app.get("/health", (_req, res) => res.json({ status: "ok" }));
+app.get("/health", healthHandler);
 
 app.use("/finance/transactions/import", importRateLimit);
-app.use("/finance", apiRateLimit, (_req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
-  next();
-});
+app.use("/finance", apiRateLimit, disableFinanceCaching);
 app.use("/finance", financeRoutes);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

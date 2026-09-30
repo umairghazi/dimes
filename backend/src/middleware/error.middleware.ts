@@ -11,6 +11,11 @@ export function errorMiddleware(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _next: NextFunction,
 ): void {
+  if (err instanceof SyntaxError && "status" in err && err.status === 400) {
+    res.status(400).json({ error: "Malformed JSON" });
+    return;
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       error: "Validation failed",
