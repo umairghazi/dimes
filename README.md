@@ -49,7 +49,7 @@ npm run dev
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 
-## Backend Tests
+## Tests
 
 ```bash
 npm test
@@ -59,7 +59,13 @@ npm run test:typecheck
 
 Vitest covers finance utilities, services, repositories, controllers, middleware, authentication,
 Supabase client scoping, error handling, and route registration. Coverage thresholds are enforced in
-`backend/vitest.config.ts`; the HTML report is generated in `backend/coverage/`.
+`backend/vitest.config.ts`.
+
+The frontend suite uses Vitest, React Testing Library, and jsdom for finance calculations, import
+parsing, stores, API contracts, authentication routing, loading states, and shared UI behavior. Run
+the frontend in watch mode with `npm run test:watch --workspace=frontend`.
+
+HTML coverage reports are generated in each workspace's `coverage/` directory.
 
 ## App Routes
 
