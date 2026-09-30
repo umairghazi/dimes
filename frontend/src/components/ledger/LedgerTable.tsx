@@ -154,6 +154,7 @@ export function LedgerTable({
     () => categories.filter((c) => (c.type ?? "expense") === kind),
     [categories, kind],
   );
+  const activeOptions = useMemo(() => options.filter((category) => !category.isArchived), [options]);
   const selectedCount = selectedIds.size;
   const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.has(row.id));
 
@@ -272,7 +273,7 @@ export function LedgerTable({
     const text = event.clipboardData.getData("text/plain");
     if (!text.includes("\t") && !text.includes("\n")) return;
 
-    const parsed = parsePastedRows(text, kind, options);
+    const parsed = parsePastedRows(text, kind, activeOptions);
     if (parsed.length === 0) return;
 
     event.preventDefault();
@@ -327,7 +328,7 @@ export function LedgerTable({
               sx={{ minWidth: 150, height: 30 }}
             >
               <MenuItem value="">Uncategorized</MenuItem>
-              {options.map((category) => (
+              {activeOptions.map((category) => (
                 <MenuItem key={category.id} value={category.id}>
                   {categoryLabel(category)}
                 </MenuItem>
@@ -516,8 +517,8 @@ export function LedgerTable({
                   >
                     <MenuItem value="">Uncategorized</MenuItem>
                     {options.map((category) => (
-                      <MenuItem key={category.id} value={category.id}>
-                        {categoryLabel(category)}
+                      <MenuItem key={category.id} value={category.id} disabled={category.isArchived}>
+                        {categoryLabel(category)}{category.isArchived ? " (archived)" : ""}
                       </MenuItem>
                     ))}
                   </Select>
@@ -624,7 +625,7 @@ export function LedgerTable({
                   onChange={(e) => setDraft((d) => ({ ...d, categoryId: e.target.value }))}
                 >
                   <MenuItem value="">Uncategorized</MenuItem>
-                  {options.map((category) => (
+                  {activeOptions.map((category) => (
                     <MenuItem key={category.id} value={category.id}>
                       {categoryLabel(category)}
                     </MenuItem>

@@ -279,7 +279,7 @@ export function Categories() {
                       <TextField type="number" size="small" variant="standard" fullWidth value={getCategoryCell(row, "sortOrder")} slotProps={{ htmlInput: { style: { textAlign: "right" } } }} onChange={(event) => setCategoryCell(row.id, "sortOrder", event.target.value)} onBlur={() => void commitCategoryCell(row, "sortOrder")} />
                     </TableCell>
                     <TableCell align="center">
-                      <Tooltip title="Delete category">
+                      <Tooltip title="Archive category">
                         <IconButton size="small" loading={savingId === row.id || (deleteCategoryMutation.isPending && deleteCategoryMutation.variables === row.id)} onClick={() => void deleteCategoryMutation.mutateAsync(row.id)}>
                           <DeleteIcon fontSize="small" />
                         </IconButton>

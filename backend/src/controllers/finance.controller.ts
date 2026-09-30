@@ -151,8 +151,11 @@ export async function deleteTransaction(req: Request, res: Response, next: NextF
 export async function listCategories(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user, categoryService } = req.finance;
-    const { type } = z.object({ type: z.enum(["expense", "income"]).optional() }).parse(req.query);
-    const data = await categoryService.list(user.id, type);
+    const { type, includeArchived } = z.object({
+      type: z.enum(["expense", "income"]).optional(),
+      includeArchived: z.enum(["true", "false"]).optional().transform((value) => value === "true"),
+    }).parse(req.query);
+    const data = await categoryService.list(user.id, type, includeArchived);
     res.json(data);
   } catch (err) {
     next(err);

@@ -7,8 +7,8 @@ export class CategoryService {
     private readonly categoryRepo: CategoryRepository,
   ) {}
 
-  list(userId: string, type?: FinanceCategoryType): Promise<FinanceCategory[]> {
-    return this.categoryRepo.listByUser(userId, type);
+  list(userId: string, type?: FinanceCategoryType, includeArchived = false): Promise<FinanceCategory[]> {
+    return this.categoryRepo.listByUser(userId, type, includeArchived);
   }
 
   async create(userId: string, data: CreateCategoryData): Promise<FinanceCategory> {

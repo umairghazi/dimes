@@ -74,8 +74,8 @@ export function Ledger() {
   const range = useMemo(() => monthRange(month), [month]);
 
   const categoriesQuery = useQuery({
-    queryKey: ["finance", "categories"],
-    queryFn: () => financeApi.categories(),
+    queryKey: ["finance", "categories", "with-archived"],
+    queryFn: () => financeApi.categories({ includeArchived: true }),
   });
 
   const expensesQuery = useQuery({

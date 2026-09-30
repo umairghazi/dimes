@@ -65,7 +65,7 @@ export class MonthlySummaryService {
     const [transactions, balances, categories] = await Promise.all([
       this.transactionRepo.listByYear(userId, year),
       this.monthlyBalanceRepo.listByYear(userId, year),
-      this.categoryRepo.listByUser(userId, "expense"),
+      this.categoryRepo.listByUser(userId, "expense", true),
     ]);
     const balancesByMonth = new Map(balances.map((balance) => [balance.monthYear, balance]));
     const categoriesById = new Map(categories.map((category) => [category.id, category]));
@@ -114,7 +114,7 @@ export class MonthlySummaryService {
   async getRange(userId: string, from: string, to: string): Promise<DateRangeSummary> {
     const [transactions, categories] = await Promise.all([
       this.transactionRepo.listByDateRange(userId, from, to),
-      this.categoryRepo.listByUser(userId, "expense"),
+      this.categoryRepo.listByUser(userId, "expense", true),
     ]);
     const categoriesById = new Map(categories.map((category) => [category.id, category]));
     const days = Math.floor(

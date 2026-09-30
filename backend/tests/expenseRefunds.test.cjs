@@ -14,6 +14,7 @@ test('partial updates do not inject create defaults', () => {
 });
 
 test('cross-month partial refunds reduce spending and preserve income and category rollups', async () => {
+  let includedArchived = false;
   const transactions = [
     { date: '2026-08-10', monthYear: '2026-08', type: 'expense', amount: 200, categoryId: 'clothes' },
     { date: '2026-09-05', monthYear: '2026-09', type: 'expense_refund', amount: 80, categoryId: 'clothes' },
@@ -22,7 +23,10 @@ test('cross-month partial refunds reduce spending and preserve income and catego
   const service = new MonthlySummaryService(
     { listByYear: async () => transactions }, {},
     { listByYear: async () => [{ monthYear: '2026-09', startingBalance: 500, endingBalance: null }] },
-    { listByUser: async () => [{ id: 'clothes', path: [{ id: 'shopping', name: 'Shopping' }, { id: 'clothes', name: 'Clothes' }] }] },
+    { listByUser: async (_userId, _type, includeArchived) => {
+      includedArchived = includeArchived;
+      return [{ id: 'clothes', isArchived: true, path: [{ id: 'shopping', name: 'Shopping' }, { id: 'clothes', name: 'Clothes' }] }];
+    } },
   );
   const result = await service.getYear('user', 2026);
   assert.equal(result.months[7].expenses, 200);
@@ -32,6 +36,7 @@ test('cross-month partial refunds reduce spending and preserve income and catego
   assert.deepEqual(result.totals, { income: 1000, expenses: 120, net: 880 });
   assert.equal(result.categorySpend.find(row => row.categoryId === 'clothes').amount, 120);
   assert.equal(result.categorySpend.find(row => row.categoryId === 'shopping').amount, 120);
+  assert.equal(includedArchived, true);
 });
 
 test('refund imports reuse expense categories and skip duplicate refunds', async () => {

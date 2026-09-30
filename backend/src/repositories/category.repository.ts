@@ -10,6 +10,7 @@ interface CategoryRow {
   type: FinanceCategoryType;
   is_fixed: boolean;
   sort_order: number;
+  deleted_at: string | null;
 }
 
 export interface CreateCategoryData {
@@ -48,6 +49,7 @@ function toCategory(row: CategoryRow, byId: Map<string, CategoryRow>, childCount
     type: row.type,
     isFixed: row.is_fixed,
     sortOrder: row.sort_order,
+    isArchived: row.deleted_at !== null,
     depth: Math.max(0, path.length - 1),
     path,
     hasChildren: (childCounts.get(row.id) ?? 0) > 0,
@@ -59,14 +61,14 @@ export class CategoryRepository extends BaseRepository {
     super("categories", db);
   }
 
-  async listByUser(userId: string, type?: FinanceCategoryType): Promise<FinanceCategory[]> {
+  async listByUser(userId: string, type?: FinanceCategoryType, includeArchived = false): Promise<FinanceCategory[]> {
     let query = this.table()
-      .select("id, user_id, parent_id, name, type, is_fixed, sort_order")
+      .select("id, user_id, parent_id, name, type, is_fixed, sort_order, deleted_at")
       .eq("user_id", userId)
-      .is("deleted_at", null)
       .order("parent_id", { ascending: true })
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true });
+    if (!includeArchived) query = query.is("deleted_at", null);
     if (type) query = query.eq("type", type);
 
     const rows = await this.execute<CategoryRow[]>("list categories", query);
@@ -82,7 +84,7 @@ export class CategoryRepository extends BaseRepository {
     const row = await this.execute<CategoryRow | null>(
       "find category",
       this.table()
-        .select("id, user_id, parent_id, name, type, is_fixed, sort_order")
+        .select("id, user_id, parent_id, name, type, is_fixed, sort_order, deleted_at")
         .eq("user_id", userId)
         .eq("id", id)
         .is("deleted_at", null)
@@ -103,7 +105,7 @@ export class CategoryRepository extends BaseRepository {
           is_fixed: data.isFixed ?? false,
           sort_order: data.sortOrder ?? 0,
         })
-        .select("id, user_id, parent_id, name, type, is_fixed, sort_order")
+        .select("id, user_id, parent_id, name, type, is_fixed, sort_order, deleted_at")
         .single(),
     );
     const categories = await this.listByUser(userId);
@@ -125,7 +127,7 @@ export class CategoryRepository extends BaseRepository {
         .eq("user_id", userId)
         .eq("id", id)
         .is("deleted_at", null)
-        .select("id, user_id, parent_id, name, type, is_fixed, sort_order")
+        .select("id, user_id, parent_id, name, type, is_fixed, sort_order, deleted_at")
         .single(),
     );
     const categories = await this.listByUser(userId);

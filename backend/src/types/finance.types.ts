@@ -35,6 +35,7 @@ export interface FinanceCategory {
   type: FinanceCategoryType;
   isFixed: boolean;
   sortOrder: number;
+  isArchived: boolean;
   depth: number;
   path: Array<{ id: string; name: string }>;
   hasChildren: boolean;

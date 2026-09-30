@@ -10,6 +10,7 @@ export interface FinanceCategory {
   type: "expense" | "income";
   isFixed: boolean;
   sortOrder: number;
+  isArchived: boolean;
   depth: number;
   path: Array<{ id: string; name: string }>;
   hasChildren: boolean;
@@ -159,7 +160,7 @@ export const financeApi = {
 
   deleteTransaction: (id: string) => apiClient.delete(`/finance/transactions/${id}`),
 
-  categories: (params?: { type?: "expense" | "income" }) =>
+  categories: (params?: { type?: "expense" | "income"; includeArchived?: boolean }) =>
     apiClient.get<FinanceCategory[]>("/finance/categories", { params }).then((r) => r.data),
 
   createCategory: (data: CategoryInput) =>

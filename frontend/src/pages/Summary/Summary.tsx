@@ -1030,13 +1030,13 @@ export function Summary() {
   });
 
   const categoriesQuery = useQuery({
-    queryKey: ["finance", "categories"],
-    queryFn: () => financeApi.categories({ type: "expense" }),
+    queryKey: ["finance", "categories", "expense", "with-archived"],
+    queryFn: () => financeApi.categories({ type: "expense", includeArchived: true }),
   });
 
   const allCategoriesQuery = useQuery({
-    queryKey: ["finance", "categories", "all"],
-    queryFn: () => financeApi.categories(),
+    queryKey: ["finance", "categories", "all", "with-archived"],
+    queryFn: () => financeApi.categories({ includeArchived: true }),
   });
 
   const balanceMutation = useMutation({
