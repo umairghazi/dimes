@@ -67,6 +67,19 @@ the frontend in watch mode with `npm run test:watch --workspace=frontend`.
 
 HTML coverage reports are generated in each workspace's `coverage/` directory.
 
+### End-to-End Tests
+
+Playwright exercises authentication, navigation, ledger entry, and spreadsheet imports against
+mocked Supabase and finance API responses. It runs in desktop Chromium and a mobile WebKit viewport,
+so the tests do not access or modify real financial data.
+
+```bash
+npm run test:e2e
+npm run test:e2e:ui --workspace=frontend
+```
+
+Install the browser binaries once on a new machine with `npx playwright install chromium webkit`.
+
 ## App Routes
 
 - `/` - monthly summary
