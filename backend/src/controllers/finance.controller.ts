@@ -37,7 +37,20 @@ const createTransactionSchema = z.object({
   originalDescription: z.string().trim().max(1000).nullable().optional(),
 });
 
-const updateTransactionSchema = createTransactionSchema.partial();
+export const updateTransactionSchema = z.object({
+  date: z.string().min(1).optional(),
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  description: z.string().trim().min(1).max(500).optional(),
+  amount: z.number().positive().optional(),
+  currency: z.string().trim().min(3).max(3).optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  type: z.enum(["expense", "income", "expense_refund"]).optional(),
+  merchantName: z.string().trim().max(200).nullable().optional(),
+  source: z.string().trim().min(1).max(50).optional(),
+  isRecurring: z.boolean().optional(),
+  tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+  originalDescription: z.string().trim().max(1000).nullable().optional(),
+});
 const importTransactionRowSchema = z.object({
   date: z.string().min(1),
   monthYear: z.string().regex(/^\d{4}-\d{2}$/).optional(),
@@ -73,7 +86,13 @@ const categorySchema = z.object({
   isFixed: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
 });
-const updateCategorySchema = categorySchema.partial();
+export const updateCategorySchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  parentId: z.string().uuid().nullable().optional(),
+  type: z.enum(["expense", "income"]).optional(),
+  isFixed: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
 
 export async function listTransactions(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

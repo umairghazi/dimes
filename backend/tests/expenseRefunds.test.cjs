@@ -4,6 +4,14 @@ process.env.SUPABASE_URL = 'https://example.supabase.co';
 process.env.SUPABASE_ANON_KEY = 'test-key';
 const { MonthlySummaryService } = require('../dist/services/monthlySummary.service');
 const { TransactionService } = require('../dist/services/transaction.service');
+const { updateCategorySchema, updateTransactionSchema } = require('../dist/controllers/finance.controller');
+
+test('partial updates do not inject create defaults', () => {
+  const categoryId = '11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(updateTransactionSchema.parse({ categoryId }), { categoryId });
+  assert.deepEqual(updateTransactionSchema.parse({ categoryId: null }), { categoryId: null });
+  assert.deepEqual(updateCategorySchema.parse({ name: 'Paycheck' }), { name: 'Paycheck' });
+});
 
 test('cross-month partial refunds reduce spending and preserve income and category rollups', async () => {
   const transactions = [
