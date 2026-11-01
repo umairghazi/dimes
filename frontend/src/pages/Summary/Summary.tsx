@@ -20,6 +20,7 @@ import {
   TableRow,
   TextField,
   Typography,
+  useTheme,
 } from "@mui/material";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import { financeApi, FinanceCategory, MonthlyPlanInput } from "@/api/finance.api";
@@ -54,8 +55,6 @@ interface CategorySpendNode {
   children: CategorySpendNode[];
   depth: number;
 }
-
-const chartColors = ["#ff6b2c", "#5865f2", "#29cc7a", "#f0b232", "#35c2ff", "#ff5c6c", "#8bdf7a", "#c084fc", "#f472b6", "#94a3b8"];
 
 function formatShortDate(value: string): string {
   const date = new Date(`${value.slice(0, 10)}T00:00:00`);
@@ -246,6 +245,7 @@ function SummaryHero({
   plannedSpend: number;
   netSavings: number;
 }) {
+  const theme = useTheme();
   const savingsRate = startingBalance > 0 ? (netSavings / startingBalance) * 100 : 0;
   const spendRatio = plannedSpend > 0 ? Math.min(100, (totalSpend / plannedSpend) * 100) : 0;
   const maxBalance = Math.max(startingBalance, endingBalance, 1);
@@ -259,21 +259,21 @@ function SummaryHero({
         gap: { xs: 3, lg: 4 },
         p: { xs: 2, md: 3 },
         borderRadius: 1,
-        borderColor: "rgba(255,255,255,0.08)",
-        bgcolor: "#171a23",
-        backgroundImage: "linear-gradient(135deg, rgba(255,107,44,0.2), rgba(88,101,242,0.14) 42%, rgba(255,255,255,0.03))",
-        color: "#f7f8fc",
+        borderColor: "divider",
+        bgcolor: "background.paper",
+        backgroundImage: theme.app.warmHeroGradient,
+        color: "text.primary",
         overflow: "hidden",
         position: "relative",
         boxShadow: "0 24px 70px rgba(18,16,13,0.16)",
       }}
     >
       <Box>
-        <Typography variant="overline" sx={{ color: "#ff875c", fontWeight: 900 }}>Monthly position</Typography>
+        <Typography variant="overline" sx={{ color: "primary.main", fontWeight: 900 }}>Monthly position</Typography>
         <Typography variant="h2" sx={{ mt: 1, maxWidth: 720 }}>
           {netSavings >= 0 ? "Cash flow is positive." : "Cash flow is negative."}
         </Typography>
-        <Typography variant="h1" sx={{ mt: 1.5, color: netSavings >= 0 ? "#77e0ac" : "#ff875c" }}>
+        <Typography variant="h1" sx={{ mt: 1.5, color: netSavings >= 0 ? "success.main" : "primary.main" }}>
           {currency(netSavings)}
         </Typography>
         <Typography variant="body1" sx={{ mt: 1, color: "rgba(247,242,234,0.7)", maxWidth: 560 }}>
@@ -282,9 +282,9 @@ function SummaryHero({
 
         <Box sx={{ mt: 3, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 1 }}>
           {[
-            ["Income", currency(totalIncome), "#29cc7a"],
-            ["Expenses", currency(totalSpend), "#ff9a64"],
-            ["Planned spend", currency(plannedSpend), "#8ea0ff"],
+            ["Income", currency(totalIncome), theme.palette.success.main],
+            ["Expenses", currency(totalSpend), theme.palette.primary.main],
+            ["Planned spend", currency(plannedSpend), theme.palette.secondary.main],
           ].map(([label, value, color]) => (
             <Box key={label} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "rgba(15,17,23,0.48)" }}>
               <Typography variant="caption" sx={{ color: "rgba(247,242,234,0.58)" }}>{label}</Typography>
@@ -298,12 +298,12 @@ function SummaryHero({
         <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "rgba(15,17,23,0.48)" }}>
           <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 2 }}>
             <Typography variant="caption" sx={{ color: "rgba(247,242,234,0.58)" }}>Savings rate</Typography>
-            <Typography variant="h3" sx={{ color: savingsRate >= 0 ? "#77e0ac" : "#ff875c" }}>
+            <Typography variant="h3" sx={{ color: savingsRate >= 0 ? "success.main" : "primary.main" }}>
               {savingsRate > 0 ? "+" : ""}{savingsRate.toFixed(0)}%
             </Typography>
           </Box>
           <Box sx={{ mt: 2, height: 8, borderRadius: 999, bgcolor: "rgba(247,242,234,0.14)", overflow: "hidden" }}>
-            <Box sx={{ width: `${spendRatio}%`, height: "100%", bgcolor: "#ff5a1f", borderRadius: 999 }} />
+            <Box sx={{ width: `${spendRatio}%`, height: "100%", bgcolor: "primary.main", borderRadius: 999 }} />
           </Box>
           <Typography variant="caption" sx={{ display: "block", mt: 1, color: "rgba(247,242,234,0.62)" }}>
             {currency(totalSpend)} spent of {currency(plannedSpend)} planned
@@ -312,8 +312,8 @@ function SummaryHero({
 
         <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2, minHeight: 240, alignItems: "end" }}>
           {[
-            ["Start", startingBalance, "#8ea0ff"],
-            ["End", endingBalance, endingBalance >= startingBalance ? "#29cc7a" : "#ff9a64"],
+            ["Start", startingBalance, theme.palette.secondary.main],
+            ["End", endingBalance, endingBalance >= startingBalance ? theme.palette.success.main : theme.palette.primary.main],
           ].map(([label, value, color]) => (
             <Box key={label} sx={{ display: "grid", alignItems: "end", justifyItems: "center", gap: 1.25 }}>
               <Box sx={{ width: "44%", minWidth: 54, height: `${Math.max(18, (Number(value) / maxBalance) * 180)}px`, bgcolor: color, borderRadius: "8px 8px 2px 2px" }} />
@@ -371,6 +371,7 @@ function SummaryHeroSkeleton() {
 }
 
 function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
+  const theme = useTheme();
   const [tooltip, setTooltip] = useState<{ row: BreakdownRow; x: number; y: number } | null>(null);
   const max = Math.max(...rows.map((row) => row.amount), 1);
   const min = Math.min(...rows.map((row) => row.amount), 0);
@@ -406,7 +407,7 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
             return (
               <g key={tick}>
                 <line x1={left} x2={width - right} y1={y} y2={y} stroke="currentColor" opacity="0.12" />
-                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill="#b5bbcb">{currencyWithCents(min + (max - min) * tick)}</text>
+                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill={theme.palette.text.secondary}>{currencyWithCents(min + (max - min) * tick)}</text>
               </g>
             );
           })}
@@ -418,7 +419,7 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
             const showLabel = index === 0 || index === rows.length - 1 || index % labelEvery === 0;
             return (
               <g key={row.label}>
-                <rect x={x - barWidth / 2} y={barTop} width={barWidth} height={barHeight} fill={row.amount < 0 ? "#29cc7a" : "#ff6b2c"} rx="4" />
+                <rect x={x - barWidth / 2} y={barTop} width={barWidth} height={barHeight} fill={row.amount < 0 ? theme.palette.success.main : theme.palette.primary.main} rx="4" />
                 <rect
                   x={left + bandWidth * index}
                   y={top}
@@ -428,7 +429,7 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
                   onMouseMove={() => setTooltip({ row, x, y: Math.max(barTop, top + 18) })}
                   onMouseLeave={() => setTooltip(null)}
                 />
-                {showLabel && <text x={x} y={height - 24} textAnchor="middle" fontSize="12" fill="#b5bbcb">{formatAxisDate(row.label)}</text>}
+                {showLabel && <text x={x} y={height - 24} textAnchor="middle" fontSize="12" fill={theme.palette.text.secondary}>{formatAxisDate(row.label)}</text>}
               </g>
             );
           })}
@@ -440,22 +441,22 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
                 width={tooltipWidth}
                 height={tooltipHeight}
                 rx="8"
-                fill="#0f1117"
+                fill={theme.palette.background.default}
                 stroke="rgba(255,255,255,0.18)"
               />
-              <text x={tooltipX + 12} y={tooltipY + 22} fontSize="13" fontWeight="800" fill="#f7f8fc">
+              <text x={tooltipX + 12} y={tooltipY + 22} fontSize="13" fontWeight="800" fill={theme.palette.text.primary}>
                 {formatShortDate(tooltip.row.label)}
               </text>
-              <text x={tooltipX + 12} y={tooltipY + 43} fontSize="13" fontWeight="800" fill="#ff875c">
+              <text x={tooltipX + 12} y={tooltipY + 43} fontSize="13" fontWeight="800" fill={theme.palette.primary.main}>
                 {currencyWithCents(tooltip.row.amount)}
               </text>
-              <text x={tooltipX + 12} y={tooltipY + 62} fontSize="12" fill="#b5bbcb">
+              <text x={tooltipX + 12} y={tooltipY + 62} fontSize="12" fill={theme.palette.text.secondary}>
                 {tooltip.row.count ?? 0} txns · {tooltip.row.percent.toFixed(1)}% of spend
               </text>
             </g>
           )}
-          <text x={18} y={top + plotHeight / 2} transform={`rotate(-90 18 ${top + plotHeight / 2})`} textAnchor="middle" fontSize="13" fontWeight="700" fill="#b5bbcb">Amount</text>
-          <text x={left + plotWidth / 2} y={height - 4} textAnchor="middle" fontSize="13" fontWeight="700" fill="#b5bbcb">Date</text>
+          <text x={18} y={top + plotHeight / 2} transform={`rotate(-90 18 ${top + plotHeight / 2})`} textAnchor="middle" fontSize="13" fontWeight="700" fill={theme.palette.text.secondary}>Amount</text>
+          <text x={left + plotWidth / 2} y={height - 4} textAnchor="middle" fontSize="13" fontWeight="700" fill={theme.palette.text.secondary}>Date</text>
         </Box>
       )}
     </Paper>
@@ -475,6 +476,8 @@ function BreakdownChart({
   onSelect?: (row: BreakdownRow) => void;
   onBack?: () => void;
 }) {
+  const theme = useTheme();
+  const chartColors = theme.app.chartColors;
   const [tooltip, setTooltip] = useState<{ row: BreakdownRow; x: number; y: number } | null>(null);
   let cursor = 0;
   const slices = rows.map((row) => {

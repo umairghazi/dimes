@@ -14,6 +14,7 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useTheme,
 } from "@mui/material";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -49,6 +50,7 @@ function ChartSkeleton({ title }: { title: string }) {
 }
 
 function IncomeExpenseChart({ months }: { months: YearlySummaryMonth[] }) {
+  const theme = useTheme();
   const width = 920;
   const height = 300;
   const left = 74;
@@ -85,10 +87,10 @@ function IncomeExpenseChart({ months }: { months: YearlySummaryMonth[] }) {
           const expenseHeight = Math.abs(valueY(month.expenses) - zeroY);
           return (
             <g key={month.monthYear}>
-              <rect x={x - barWidth - 2} y={Math.min(valueY(month.income), zeroY)} width={barWidth} height={incomeHeight} fill="#29cc7a" rx="4">
+              <rect x={x - barWidth - 2} y={Math.min(valueY(month.income), zeroY)} width={barWidth} height={incomeHeight} fill={theme.palette.success.main} rx="4">
                 <title>{month.monthLabel} income: {currency(month.income)}</title>
               </rect>
-              <rect x={x + 2} y={Math.min(valueY(month.expenses), zeroY)} width={barWidth} height={expenseHeight} fill="#ff6b2c" rx="4">
+              <rect x={x + 2} y={Math.min(valueY(month.expenses), zeroY)} width={barWidth} height={expenseHeight} fill={theme.palette.primary.main} rx="4">
                 <title>{month.monthLabel} expenses: {currency(month.expenses)}</title>
               </rect>
               <text x={x} y={height - 24} textAnchor="middle" fontSize="12" fill="#b5bbcb">{month.monthLabel}</text>
@@ -129,6 +131,7 @@ function smoothPath(points: BalanceChartPoint[]): string {
 }
 
 function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
+  const theme = useTheme();
   const [tooltip, setTooltip] = useState<BalanceChartPoint | null>(null);
   const points = months.filter((month) => month.endingBalance !== null);
   const width = 920;
@@ -168,23 +171,23 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
             return (
               <g key={tick}>
                 <line x1={left} x2={width - right} y1={y} y2={y} stroke="currentColor" opacity="0.12" />
-                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill="#b5bbcb">{currency(max * tick)}</text>
+                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill={theme.palette.text.secondary}>{currency(max * tick)}</text>
               </g>
             );
           })}
           <line x1={left} x2={width - right} y1={top + plotHeight} y2={top + plotHeight} stroke="#535b70" />
-          {area && <path d={area} fill="rgba(142,160,255,0.12)" />}
-          <path d={line} fill="none" stroke="#8ea0ff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          {area && <path d={area} fill={`${theme.palette.secondary.main}1f`} />}
+          <path d={line} fill="none" stroke={theme.palette.secondary.main} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {months.map((month, index) => {
             const x = left + band * index + band / 2;
             if (month.endingBalance === null) {
-              return <text key={month.monthYear} x={x} y={height - 24} textAnchor="middle" fontSize="12" fill="#b5bbcb">{month.monthLabel}</text>;
+              return <text key={month.monthYear} x={x} y={height - 24} textAnchor="middle" fontSize="12" fill={theme.palette.text.secondary}>{month.monthLabel}</text>;
             }
             const y = top + plotHeight - (month.endingBalance / max) * plotHeight;
             const point = chartPoints.find((candidate) => candidate.month.monthYear === month.monthYear);
             return (
               <g key={month.monthYear}>
-                <circle cx={x} cy={y} r="5" fill={tooltip?.month.monthYear === month.monthYear ? "#f7f8fc" : "#8ea0ff"} />
+                <circle cx={x} cy={y} r="5" fill={tooltip?.month.monthYear === month.monthYear ? theme.palette.text.primary : theme.palette.secondary.main} />
                 <circle
                   cx={x}
                   cy={y}
@@ -206,13 +209,13 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
                 width={tooltipWidth}
                 height={tooltipHeight}
                 rx="8"
-                fill="#0f1117"
+                fill={theme.palette.background.default}
                 stroke="rgba(255,255,255,0.18)"
               />
-              <text x={tooltipX + 12} y={tooltipY + 23} fontSize="13" fontWeight="800" fill="#f7f8fc">
+              <text x={tooltipX + 12} y={tooltipY + 23} fontSize="13" fontWeight="800" fill={theme.palette.text.primary}>
                 {tooltip.month.monthLabel}
               </text>
-              <text x={tooltipX + 12} y={tooltipY + 46} fontSize="14" fontWeight="900" fill="#8ea0ff">
+              <text x={tooltipX + 12} y={tooltipY + 46} fontSize="14" fontWeight="900" fill={theme.palette.secondary.main}>
                 {nullableCurrency(tooltip.value)}
               </text>
             </g>
@@ -225,6 +228,7 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
 }
 
 function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] }) {
+  const theme = useTheme();
   const [tooltip, setTooltip] = useState<BalanceChartPoint | null>(null);
   const balanceMonths = months.filter((month) => month.endingBalance !== null);
   const width = 920;
@@ -275,7 +279,7 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
             const x = left + band * index + band / 2;
             const heightValue = Math.abs(month.net) * barScale;
             const y = month.net >= 0 ? zeroY - heightValue : zeroY;
-            const fill = month.net >= 0 ? "#29cc7a" : "#ff6b2c";
+            const fill = month.net >= 0 ? theme.palette.success.main : theme.palette.primary.main;
             return (
               <g key={month.monthYear}>
                 <rect x={x - barWidth / 2} y={y} width={barWidth} height={heightValue} rx="5" fill={fill} opacity="0.58">
@@ -285,10 +289,10 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
               </g>
             );
           })}
-          <path d={line} fill="none" stroke="#8ea0ff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={line} fill="none" stroke={theme.palette.secondary.main} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {balancePoints.map((point) => (
             <g key={point.month.monthYear}>
-              <circle cx={point.x} cy={point.y} r="5" fill={tooltip?.month.monthYear === point.month.monthYear ? "#f7f8fc" : "#8ea0ff"} />
+              <circle cx={point.x} cy={point.y} r="5" fill={tooltip?.month.monthYear === point.month.monthYear ? theme.palette.text.primary : theme.palette.secondary.main} />
               <circle
                 cx={point.x}
                 cy={point.y}

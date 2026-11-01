@@ -11,6 +11,7 @@ import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
+import { ThemePicker } from "./ThemePicker";
 
 export function AppShell() {
   const navigate = useNavigate();
@@ -45,8 +46,7 @@ export function AppShell() {
       sx={{
         minHeight: "100vh",
         bgcolor: "background.default",
-        backgroundImage:
-          "linear-gradient(135deg, rgba(255,107,44,0.16) 0%, rgba(88,101,242,0.12) 36%, rgba(15,17,23,0) 62%), linear-gradient(180deg, #151822 0%, #0f1117 42%)",
+        backgroundImage: (theme) => theme.app?.pageGradient ?? "none",
       }}
     >
       <Box
@@ -57,7 +57,7 @@ export function AppShell() {
           zIndex: (theme) => theme.zIndex.appBar,
           borderBottom: "1px solid",
           borderColor: "divider",
-          bgcolor: "rgba(13,15,21,0.9)",
+          bgcolor: (theme) => theme.app?.headerBackground ?? theme.palette.background.default,
           backdropFilter: "blur(22px) saturate(130%)",
           WebkitBackdropFilter: "blur(22px) saturate(130%)",
         }}
@@ -82,10 +82,10 @@ export function AppShell() {
                 display: "grid",
                 placeItems: "center",
                 borderRadius: 1,
-                bgcolor: "#ff6b2c",
-                color: "#101219",
+                bgcolor: "primary.main",
+                color: "primary.contrastText",
                 fontWeight: 900,
-                boxShadow: "0 0 0 3px rgba(255,107,44,0.18), 0 12px 28px rgba(255,107,44,0.24)",
+                boxShadow: (theme) => `0 0 0 3px ${theme.palette.primary.main}2e, 0 12px 28px ${theme.palette.primary.main}3d`,
               }}
             >
               D
@@ -126,7 +126,7 @@ export function AppShell() {
                     flex: { xs: "1 0 auto", md: "0 0 auto" },
                     minHeight: 40,
                     px: { xs: 1.25, md: 1.75 },
-                    color: "#b5bbcb",
+                    color: "text.secondary",
                     borderColor: "transparent",
                     bgcolor: "rgba(255,255,255,0.04)",
                     boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.04)",
@@ -135,10 +135,10 @@ export function AppShell() {
                       borderColor: "rgba(255,255,255,0.08)",
                     },
                     "&.active": {
-                      bgcolor: "#5865f2",
+                      bgcolor: "secondary.main",
                       color: "#ffffff",
                       borderColor: "rgba(255,255,255,0.08)",
-                      boxShadow: "0 16px 34px rgba(88,101,242,0.28)",
+                      boxShadow: (theme) => `0 16px 34px ${theme.palette.secondary.main}47`,
                       "& .MuiButton-startIcon": {
                         color: "#ffffff",
                       },
@@ -168,6 +168,7 @@ export function AppShell() {
                 {user.email}
               </Typography>
             )}
+            <ThemePicker />
             <Tooltip title="Sign out">
               <Button
                 variant="outlined"
@@ -182,8 +183,8 @@ export function AppShell() {
                   borderColor: "rgba(255,255,255,0.12)",
                   bgcolor: "rgba(255,255,255,0.05)",
                   "&:hover": {
-                    borderColor: "rgba(255,107,44,0.55)",
-                    bgcolor: "rgba(255,107,44,0.12)",
+                    borderColor: "primary.main",
+                    bgcolor: (theme) => `${theme.palette.primary.main}1f`,
                   },
                 }}
               >

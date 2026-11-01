@@ -18,9 +18,9 @@ export function PageHero({ eyebrow, title, description, actions, variant = "defa
         ...financeSurfaces.hero,
         p: { xs: 2, md: 3 },
         mb: 2,
-        backgroundImage: variant === "warm"
-          ? "linear-gradient(135deg, rgba(255,107,44,0.16), rgba(88,101,242,0.12) 46%, rgba(255,255,255,0.03))"
-          : financeSurfaces.hero.backgroundImage,
+        backgroundImage: (theme) => variant === "warm"
+          ? theme.app?.warmHeroGradient ?? "none"
+          : theme.app?.heroGradient ?? "none",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>

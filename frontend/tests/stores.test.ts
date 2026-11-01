@@ -10,7 +10,7 @@ describe("frontend stores", () => {
     useActivityStore.setState({ pending: 0 });
     useAuthStore.setState({ user: null, session: null, initialized: false });
     useMonthStore.setState({ month: "2026-09" });
-    useThemeStore.setState({ mode: "dark" });
+    useThemeStore.setState({ mode: "dark", themeId: "ember" });
   });
 
   it("tracks concurrent activity and makes finish callbacks idempotent", () => {
@@ -56,5 +56,7 @@ describe("frontend stores", () => {
     expect(useThemeStore.getState().mode).toBe("light");
     act(() => useThemeStore.getState().setTheme("dark"));
     expect(useThemeStore.getState().mode).toBe("dark");
+    act(() => useThemeStore.getState().setThemeId("blurple"));
+    expect(useThemeStore.getState().themeId).toBe("blurple");
   });
 });

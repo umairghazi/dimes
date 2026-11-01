@@ -1,12 +1,12 @@
 import { ThemeProvider, CssBaseline } from "@mui/material";
 import { useThemeStore } from "@/store/themeStore";
-import { lightTheme } from "@/styles/theme/lightTheme";
-import { darkTheme } from "@/styles/theme/darkTheme";
 import { AppRouter } from "@/router/AppRouter";
+import { createAppTheme } from "@/styles/theme/createAppTheme";
+import { useMemo } from "react";
 
 export default function App() {
-  const { mode } = useThemeStore();
-  const theme = mode === "dark" ? darkTheme : lightTheme;
+  const themeId = useThemeStore((state) => state.themeId);
+  const theme = useMemo(() => createAppTheme(themeId), [themeId]);
 
   return (
     <ThemeProvider theme={theme}>
