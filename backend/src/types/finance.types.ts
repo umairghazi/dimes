@@ -51,6 +51,8 @@ export interface MonthlyPlan {
   plannedAmount: number;
   currency: string;
   carryForward: boolean;
+  isInherited: boolean;
+  sourceMonthYear: string;
 }
 
 export interface MonthlyBalance {

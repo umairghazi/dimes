@@ -57,6 +57,9 @@ describe("financeApi", () => {
     expect(apiClient.put).toHaveBeenCalledWith("/finance/plans", plan);
     await financeApi.deleteMonthlyPlan("p1");
     expect(apiClient.delete).toHaveBeenCalledWith("/finance/plans/p1");
+    vi.mocked(apiClient.post).mockResolvedValue({ data: [] });
+    await financeApi.copyPreviousMonthlyPlans("2026-10");
+    expect(apiClient.post).toHaveBeenCalledWith("/finance/plans/copy-previous", { month: "2026-10" });
 
     await financeApi.monthlyBalance("2026-09");
     expect(apiClient.get).toHaveBeenCalledWith("/finance/balance", { params: { month: "2026-09" } });

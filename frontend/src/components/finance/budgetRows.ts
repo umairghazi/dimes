@@ -13,6 +13,9 @@ export interface SummaryRow {
   refunded: number;
   diff: number;
   path: Array<{ id: string; name: string }>;
+  carryForward: boolean;
+  isInherited: boolean;
+  sourceMonthYear: string | null;
 }
 
 export function buildRows(transactions: Expense[], plans: MonthlyPlan[], type: "expense" | "income", categories: FinanceCategory[] = []): SummaryRow[] {
@@ -24,7 +27,7 @@ export function buildRows(transactions: Expense[], plans: MonthlyPlan[], type: "
     const existing = rows.get(key);
     if (existing) return existing;
     const category = id ? byId.get(id) : undefined;
-    const row = { key, categoryId: id, category: category ? categoryLabel(category) : fallback, planned: 0, actual: 0, spent: 0, refunded: 0, diff: 0, path: category?.path ?? [] };
+    const row = { key, categoryId: id, category: category ? categoryLabel(category) : fallback, planned: 0, actual: 0, spent: 0, refunded: 0, diff: 0, path: category?.path ?? [], carryForward: false, isInherited: false, sourceMonthYear: null };
     rows.set(key, row);
     return row;
   };
@@ -44,6 +47,9 @@ export function buildRows(transactions: Expense[], plans: MonthlyPlan[], type: "
     const row = ensure(id, plan.categoryName);
     row.planned += plan.plannedAmount;
     row.planName = plan.categoryName;
+    row.carryForward = plan.carryForward;
+    row.isInherited = plan.isInherited;
+    row.sourceMonthYear = plan.sourceMonthYear;
   });
   return [...rows.values()].map((row) => ({ ...row, diff: type === "expense" ? row.planned - row.actual : row.actual - row.planned }))
     .sort((a, b) => a.category.localeCompare(b.category));

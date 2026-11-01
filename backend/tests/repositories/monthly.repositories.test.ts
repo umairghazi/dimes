@@ -43,7 +43,20 @@ describe("MonthlyPlanRepository", () => {
   it("lists and maps monthly plans", async () => {
     const mock = createSupabaseMock([{ data: [planRow] }]);
     const rows = await new MonthlyPlanRepository(mock.db as unknown as SupabaseClient).listByMonth("user", "2026-09");
-    expect(rows[0]).toEqual({ id: "plan", userId: "user", monthYear: "2026-09", categoryId: "food", categoryName: "Food", type: "expense", plannedAmount: 250.25, currency: "CAD", carryForward: false });
+    expect(rows[0]).toEqual({ id: "plan", userId: "user", monthYear: "2026-09", categoryId: "food", categoryName: "Food", type: "expense", plannedAmount: 250.25, currency: "CAD", carryForward: false, isInherited: false, sourceMonthYear: "2026-09" });
+    expect(calls(mock.builders[0], "lte")).toContainEqual(["month_year", "2026-09"]);
+  });
+
+  it("inherits recurring plans and lets the latest explicit plan stop recurrence", async () => {
+    const recurring = { ...planRow, id: "aug", month_year: "2026-08", carry_forward: true };
+    const stopped = { ...planRow, id: "sep", month_year: "2026-09", carry_forward: false };
+    const inheritedMock = createSupabaseMock([{ data: [recurring] }]);
+    const inherited = await new MonthlyPlanRepository(inheritedMock.db as unknown as SupabaseClient).listByMonth("user", "2026-09");
+    expect(inherited[0]).toMatchObject({ id: "aug", monthYear: "2026-08", isInherited: true, sourceMonthYear: "2026-08" });
+
+    const stoppedMock = createSupabaseMock([{ data: [stopped, recurring] }]);
+    const rows = await new MonthlyPlanRepository(stoppedMock.db as unknown as SupabaseClient).listByMonth("user", "2026-10");
+    expect(rows).toEqual([]);
   });
 
   it("upserts explicit and default fields", async () => {

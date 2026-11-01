@@ -10,6 +10,12 @@ function monthLabel(monthYear: string): string {
   return new Date(Date.UTC(2000, month - 1, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 }
 
+function previousMonth(monthYear: string): string {
+  const [year, month] = monthYear.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 2, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 export class MonthlySummaryService {
   constructor(
     private readonly transactionRepo: TransactionRepository,
@@ -46,6 +52,20 @@ export class MonthlySummaryService {
 
   async deletePlan(userId: string, id: string) {
     return this.monthlyPlanRepo.delete(userId, id);
+  }
+
+  async copyPreviousPlans(userId: string, month: string) {
+    const sourceMonth = previousMonth(month);
+    const sourcePlans = await this.monthlyPlanRepo.listByMonth(userId, sourceMonth);
+    return Promise.all(sourcePlans.map((plan) => this.monthlyPlanRepo.upsert(userId, {
+      monthYear: month,
+      categoryId: plan.categoryId,
+      categoryName: plan.categoryName,
+      type: plan.type,
+      plannedAmount: plan.plannedAmount,
+      currency: plan.currency,
+      carryForward: plan.carryForward,
+    })));
   }
 
   async getBalance(userId: string, month: string) {

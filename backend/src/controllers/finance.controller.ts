@@ -249,6 +249,17 @@ export async function upsertMonthlyPlan(req: Request, res: Response, next: NextF
   }
 }
 
+export async function copyPreviousMonthlyPlans(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user, monthlySummaryService } = req.finance;
+    const { month } = monthQuerySchema.required({ month: true }).parse(req.body);
+    const rows = await monthlySummaryService.copyPreviousPlans(user.id, month);
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function deleteMonthlyPlan(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user, monthlySummaryService } = req.finance;

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import {
-  createCategory, createTransaction, deleteCategory, deleteMonthlyPlan, deleteTransaction,
+  copyPreviousMonthlyPlans, createCategory, createTransaction, deleteCategory, deleteMonthlyPlan, deleteTransaction,
   getDateRangeSummary, getMonthlyBalance, getSummary, getYearlySummary, importTransactions,
   listCategories, listMonthlyPlans, listTransactions, updateCategory, updateTransaction,
   upsertMonthlyBalance, upsertMonthlyPlan, updateCategorySchema, updateTransactionSchema,
@@ -13,7 +13,7 @@ function harness(overrides: Partial<Request> = {}) {
   const categoryService = { list: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() };
   const monthlySummaryService = {
     get: vi.fn(), getYear: vi.fn(), getRange: vi.fn(), listPlans: vi.fn(), upsertPlan: vi.fn(),
-    deletePlan: vi.fn(), getBalance: vi.fn(), upsertBalance: vi.fn(),
+    deletePlan: vi.fn(), copyPreviousPlans: vi.fn(), getBalance: vi.fn(), upsertBalance: vi.fn(),
   };
   const req = {
     query: {}, body: {}, params: {},
@@ -144,6 +144,11 @@ describe("finance controller", () => {
     const remove = harness({ params: { id: "plan" } });
     await deleteMonthlyPlan(remove.req, remove.res, remove.next);
     expect(remove.monthlySummaryService.deletePlan).toHaveBeenCalledWith("user", "plan");
+
+    const copy = harness({ body: { month: "2026-10" } });
+    copy.monthlySummaryService.copyPreviousPlans.mockResolvedValue([{ id: "copied" }]);
+    await copyPreviousMonthlyPlans(copy.req, copy.res, copy.next);
+    expect(copy.monthlySummaryService.copyPreviousPlans).toHaveBeenCalledWith("user", "2026-10");
   });
 
   it("gets and upserts balances", async () => {

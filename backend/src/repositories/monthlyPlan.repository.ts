@@ -14,7 +14,7 @@ interface PlanRow {
   carry_forward: boolean;
 }
 
-function toPlan(row: PlanRow): MonthlyPlan {
+function toPlan(row: PlanRow, requestedMonth = row.month_year): MonthlyPlan {
   return {
     id: row.id,
     userId: row.user_id,
@@ -25,7 +25,14 @@ function toPlan(row: PlanRow): MonthlyPlan {
     plannedAmount: money(row.planned_amount),
     currency: row.currency,
     carryForward: row.carry_forward,
+    isInherited: row.month_year !== requestedMonth,
+    sourceMonthYear: row.month_year,
   };
+}
+
+function planIdentity(row: PlanRow): string {
+  const category = row.category_id ?? `name:${row.category_name.trim().toLocaleLowerCase()}`;
+  return `${row.type}:${category}`;
 }
 
 export class MonthlyPlanRepository extends BaseRepository {
@@ -39,12 +46,21 @@ export class MonthlyPlanRepository extends BaseRepository {
       this.table()
         .select("*")
         .eq("user_id", userId)
-        .eq("month_year", monthYear)
-        .order("type", { ascending: true })
-        .order("category_name", { ascending: true }),
+        .lte("month_year", monthYear)
+        .order("month_year", { ascending: false })
+        .order("updated_at", { ascending: false }),
     );
 
-    return (rows ?? []).map(toPlan);
+    const latestByCategory = new Map<string, PlanRow>();
+    for (const row of rows ?? []) {
+      const key = planIdentity(row);
+      if (!latestByCategory.has(key)) latestByCategory.set(key, row);
+    }
+
+    return [...latestByCategory.values()]
+      .filter((row) => row.month_year === monthYear || row.carry_forward)
+      .map((row) => toPlan(row, monthYear))
+      .sort((a, b) => a.type.localeCompare(b.type) || a.categoryName.localeCompare(b.categoryName));
   }
 
   async upsert(userId: string, data: {

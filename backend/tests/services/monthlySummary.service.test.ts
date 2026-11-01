@@ -53,6 +53,22 @@ describe("MonthlySummaryService", () => {
     expect(balances.upsert).toHaveBeenCalledWith("user", balance);
   });
 
+  it("copies December plans into January across the year boundary", async () => {
+    plans.listByMonth.mockResolvedValue([{
+      categoryId: "food", categoryName: "Food", type: "expense", plannedAmount: 250,
+      currency: "CAD", carryForward: true,
+    }]);
+    plans.upsert.mockResolvedValue({ id: "copied" });
+
+    await service.copyPreviousPlans("user", "2027-01");
+
+    expect(plans.listByMonth).toHaveBeenCalledWith("user", "2026-12");
+    expect(plans.upsert).toHaveBeenCalledWith("user", {
+      monthYear: "2027-01", categoryId: "food", categoryName: "Food", type: "expense",
+      plannedAmount: 250, currency: "CAD", carryForward: true,
+    });
+  });
+
   it("builds all twelve yearly months and calculates balances, refunds, and totals", async () => {
     transactions.listByYear.mockResolvedValue([
       transaction({ id: "expense", monthYear: "2026-01", amount: 300, categoryId: "mortgage" }),

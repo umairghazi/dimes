@@ -53,6 +53,8 @@ export interface MonthlyPlan {
   plannedAmount: number;
   currency: string;
   carryForward: boolean;
+  isInherited: boolean;
+  sourceMonthYear: string;
 }
 
 export interface MonthlyPlanInput {
@@ -178,6 +180,9 @@ export const financeApi = {
     apiClient.put<MonthlyPlan>("/finance/plans", data).then((r) => r.data),
 
   deleteMonthlyPlan: (id: string) => apiClient.delete(`/finance/plans/${id}`),
+
+  copyPreviousMonthlyPlans: (month: string) =>
+    apiClient.post<MonthlyPlan[]>("/finance/plans/copy-previous", { month }).then((r) => r.data),
 
   monthlyBalance: (month: string) =>
     apiClient.get<MonthlyBalance | null>("/finance/balance", { params: { month } }).then((r) => r.data),

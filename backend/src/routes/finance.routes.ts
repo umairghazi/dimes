@@ -18,6 +18,7 @@ import {
   deleteMonthlyPlan,
   upsertMonthlyBalance,
   upsertMonthlyPlan,
+  copyPreviousMonthlyPlans,
   updateTransaction,
 } from "../controllers/finance.controller";
 
@@ -36,6 +37,7 @@ router.patch("/categories/:id", updateCategory);
 router.delete("/categories/:id", deleteCategory);
 router.get("/plans", listMonthlyPlans);
 router.put("/plans", upsertMonthlyPlan);
+router.post("/plans/copy-previous", copyPreviousMonthlyPlans);
 router.delete("/plans/:id", deleteMonthlyPlan);
 router.get("/balance", getMonthlyBalance);
 router.put("/balance", upsertMonthlyBalance);

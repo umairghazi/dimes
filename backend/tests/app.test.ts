@@ -43,7 +43,7 @@ describe("HTTP application", () => {
     expect(routes).toEqual([
       "GET /transactions", "POST /transactions/import", "POST /transactions", "PATCH /transactions/:id",
       "DELETE /transactions/:id", "GET /categories", "POST /categories", "PATCH /categories/:id",
-      "DELETE /categories/:id", "GET /plans", "PUT /plans", "DELETE /plans/:id", "GET /balance",
+      "DELETE /categories/:id", "GET /plans", "PUT /plans", "POST /plans/copy-previous", "DELETE /plans/:id", "GET /balance",
       "PUT /balance", "GET /summary", "GET /yearly-summary", "GET /range-summary",
     ]);
   });

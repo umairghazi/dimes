@@ -38,10 +38,11 @@ describe("category labels and budget rows", () => {
       transaction({ id: "r1", amount: 200, type: "expense_refund", categoryId: "mortgage", category: "Mortgage" }),
       transaction({ id: "i1", amount: 5000, type: "income", categoryId: "salary", category: "Paycheck" }),
     ];
-    const plans: MonthlyPlan[] = [{ id: "p1", userId: "user-1", monthYear: "2026-09", categoryId: "mortgage", categoryName: "Mortgage", type: "expense", plannedAmount: 1200, currency: "CAD", carryForward: false }];
+    const plans: MonthlyPlan[] = [{ id: "p1", userId: "user-1", monthYear: "2026-09", categoryId: "mortgage", categoryName: "Mortgage", type: "expense", plannedAmount: 1200, currency: "CAD", carryForward: true, isInherited: true, sourceMonthYear: "2026-08" }];
     const rows = buildRows(transactions, plans, "expense", categories);
     const mortgage = rows.find((row) => row.categoryId === "mortgage");
     expect(mortgage).toEqual(expect.objectContaining({ planned: 1200, spent: 1000, refunded: 200, actual: 800, diff: 400 }));
+    expect(mortgage).toEqual(expect.objectContaining({ carryForward: true, isInherited: true, sourceMonthYear: "2026-08" }));
     expect(rows.find((row) => row.categoryId === "groceries")).toEqual(expect.objectContaining({ actual: 0 }));
     expect(rows.some((row) => row.categoryId === "home")).toBe(false);
   });
@@ -50,8 +51,8 @@ describe("category labels and budget rows", () => {
     const duplicate = category({ id: "other-groceries", name: "Groceries", parentId: "home", depth: 1,
       path: [{ id: "home", name: "Home" }, { id: "other-groceries", name: "Groceries" }] });
     const plans: MonthlyPlan[] = [
-      { id: "p1", userId: "u", monthYear: "2026-09", categoryId: null, categoryName: "Home -> Mortgage", type: "expense", plannedAmount: 10, currency: "CAD", carryForward: false },
-      { id: "p2", userId: "u", monthYear: "2026-09", categoryId: null, categoryName: "Groceries", type: "expense", plannedAmount: 20, currency: "CAD", carryForward: false },
+      { id: "p1", userId: "u", monthYear: "2026-09", categoryId: null, categoryName: "Home -> Mortgage", type: "expense", plannedAmount: 10, currency: "CAD", carryForward: false, isInherited: false, sourceMonthYear: "2026-09" },
+      { id: "p2", userId: "u", monthYear: "2026-09", categoryId: null, categoryName: "Groceries", type: "expense", plannedAmount: 20, currency: "CAD", carryForward: false, isInherited: false, sourceMonthYear: "2026-09" },
     ];
     const rows = buildRows([], plans, "expense", [...categories, duplicate]);
     expect(rows.find((row) => row.categoryId === "mortgage")?.planned).toBe(10);

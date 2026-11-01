@@ -23,6 +23,7 @@ import {
   useTheme,
 } from "@mui/material";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import { financeApi, FinanceCategory, MonthlyPlanInput } from "@/api/finance.api";
 import { Expense, expenseAmount } from "@/types/expense.types";
 import { useMonthStore, isCurrentMonthYear } from "@/store/monthStore";
@@ -802,6 +803,8 @@ function MonthlyPlanEditor({
   type,
   isSaving,
   onSave,
+  onCopyPrevious,
+  isCopying = false,
 }: {
   title: string;
   month: string;
@@ -809,6 +812,8 @@ function MonthlyPlanEditor({
   type: "expense" | "income";
   isSaving: boolean;
   onSave: (data: MonthlyPlanInput) => Promise<void>;
+  onCopyPrevious?: () => Promise<void>;
+  isCopying?: boolean;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
 
@@ -830,7 +835,19 @@ function MonthlyPlanEditor({
       type,
       plannedAmount,
       currency: "CAD",
-      carryForward: false,
+      carryForward: row.carryForward,
+    });
+  };
+
+  const saveRepeat = async (row: SummaryRow, carryForward: boolean) => {
+    await onSave({
+      monthYear: month,
+      categoryId: row.categoryId ?? null,
+      categoryName: row.planName ?? row.category,
+      type,
+      plannedAmount: Number(valueFor(row)) || 0,
+      currency: "CAD",
+      carryForward,
     });
   };
 
@@ -840,7 +857,18 @@ function MonthlyPlanEditor({
         <Typography variant="h5" sx={{ fontWeight: 900, color: type === "expense" ? "primary.main" : "success.main" }}>
           {title}
         </Typography>
-        <Box role={isSaving ? "status" : undefined} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Box role={isSaving || isCopying ? "status" : undefined} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          {onCopyPrevious && (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<ContentCopyOutlinedIcon fontSize="small" />}
+              disabled={isSaving || isCopying}
+              onClick={() => void onCopyPrevious()}
+            >
+              {isCopying ? "Copying..." : "Copy previous"}
+            </Button>
+          )}
           {isSaving && <CircularProgress size={14} />}
           <Typography variant="caption" color="text.secondary">{isSaving ? "Saving..." : `${rows.length} categories`}</Typography>
         </Box>
@@ -852,12 +880,20 @@ function MonthlyPlanEditor({
               <TableCell>Category</TableCell>
               <TableCell align="right" sx={{ width: 150 }}>Planned</TableCell>
               <TableCell align="right" sx={{ width: 120 }}>Actual</TableCell>
+              <TableCell align="center" sx={{ width: 92 }}>Repeat</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.key} hover>
-                <TableCell sx={{ fontWeight: 700 }}>{row.category}</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>
+                  {row.category}
+                  {row.isInherited && row.sourceMonthYear && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                      Carried from {formatMonthLabel(row.sourceMonthYear)}
+                    </Typography>
+                  )}
+                </TableCell>
                 <TableCell align="right">
                   <TextField
                     type="number"
@@ -877,11 +913,20 @@ function MonthlyPlanEditor({
                   />
                 </TableCell>
                 <TableCell align="right">{currency(row.actual)}</TableCell>
+                <TableCell align="center">
+                  <Checkbox
+                    size="small"
+                    checked={row.carryForward}
+                    disabled={isSaving}
+                    slotProps={{ input: { "aria-label": `Repeat ${row.category} every month` } }}
+                    onChange={(event) => void saveRepeat(row, event.target.checked)}
+                  />
+                </TableCell>
               </TableRow>
             ))}
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={3}>
+                <TableCell colSpan={4}>
                   <Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>
                     Add categories or transactions to create monthly plans.
                   </Typography>
@@ -1059,6 +1104,15 @@ export function Summary() {
     },
   });
 
+  const copyPlansMutation = useMutation({
+    mutationFn: () => financeApi.copyPreviousMonthlyPlans(month),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["finance", "plans", month] });
+      queryClient.invalidateQueries({ queryKey: ["finance", "summary", month] });
+      queryClient.invalidateQueries({ queryKey: ["finance", "yearly-summary"] });
+    },
+  });
+
   const transactions = transactionsQuery.data?.data ?? [];
   const categories = categoriesQuery.data ?? [];
   const allCategories = allCategoriesQuery.data ?? [];
@@ -1198,6 +1252,8 @@ export function Summary() {
                   type="expense"
                   isSaving={planMutation.isPending}
                   onSave={async (data) => { await planMutation.mutateAsync(data); }}
+                  isCopying={copyPlansMutation.isPending}
+                  onCopyPrevious={async () => { await copyPlansMutation.mutateAsync(); }}
                 />
               )}
             </Grid>
@@ -1243,6 +1299,7 @@ export function Summary() {
       </Grid>
 
       {planMutation.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to save monthly plan</Alert>}
+      {copyPlansMutation.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to copy previous month&apos;s plans</Alert>}
 
       <Grid container spacing={2}>
         {visibleWidgets.has("expenseBudget") && <Grid size={{ xs: 12, lg: 7 }}>
