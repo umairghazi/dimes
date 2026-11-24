@@ -11,3 +11,4 @@ test-results/
 .prisma/
 generated/
 .env
+.local-backups/
