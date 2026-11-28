@@ -6,12 +6,10 @@ import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
 import DateRangeOutlinedIcon from "@mui/icons-material/DateRangeOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import SellOutlinedIcon from "@mui/icons-material/SellOutlined";
-import UploadFileOutlinedIcon from "@mui/icons-material/UploadFileOutlined";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
-import { ThemePicker } from "./ThemePicker";
 
 export function AppShell() {
   const navigate = useNavigate();
@@ -37,8 +35,7 @@ export function AppShell() {
     { label: "Ledger", path: "/ledger", icon: ReceiptLongOutlinedIcon },
     { label: "Year", path: "/year", icon: BarChartOutlinedIcon },
     { label: "Range", path: "/range", icon: DateRangeOutlinedIcon },
-    { label: "Import", path: "/import", icon: UploadFileOutlinedIcon },
-    { label: "Categories", path: "/categories", icon: SellOutlinedIcon },
+    { label: "Settings", path: "/settings", icon: SettingsOutlinedIcon },
   ];
 
   return (
@@ -132,12 +129,12 @@ export function AppShell() {
                     boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.04)",
                     "&:hover": {
                       bgcolor: "rgba(255,255,255,0.08)",
-                      borderColor: "rgba(255,255,255,0.08)",
+                      borderColor: "divider",
                     },
                     "&.active": {
                       bgcolor: "secondary.main",
                       color: "#ffffff",
-                      borderColor: "rgba(255,255,255,0.08)",
+                      borderColor: "divider",
                       boxShadow: (theme) => `0 16px 34px ${theme.palette.secondary.main}47`,
                       "& .MuiButton-startIcon": {
                         color: "#ffffff",
@@ -168,7 +165,6 @@ export function AppShell() {
                 {user.email}
               </Typography>
             )}
-            <ThemePicker />
             <Tooltip title="Sign out">
               <Button
                 variant="outlined"
@@ -179,7 +175,7 @@ export function AppShell() {
                 loading={signingOut}
                 sx={{
                   minHeight: 38,
-                  color: "#f7f8fc",
+                  color: "text.primary",
                   borderColor: "rgba(255,255,255,0.12)",
                   bgcolor: "rgba(255,255,255,0.05)",
                   "&:hover": {

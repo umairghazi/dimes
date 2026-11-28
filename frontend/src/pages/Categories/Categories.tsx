@@ -50,8 +50,8 @@ function categoryValue(row: FinanceCategory, field: keyof CategoryDraft): string
 
 function MatrixSkeleton() {
   return (
-    <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 1, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.94)" }}>
-      <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(15,17,23,0.36)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+    <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 1, borderColor: "divider", bgcolor: "background.paper" }}>
+      <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", bgcolor: "background.default", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900 }}>Category tree</Typography>
         <Skeleton width={70} height={18} />
       </Box>
@@ -201,8 +201,8 @@ export function Categories() {
       {loading ? (
         <MatrixSkeleton />
       ) : (
-        <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 1, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.94)", boxShadow: "0 20px 52px rgba(0,0,0,0.28)" }}>
-          <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(15,17,23,0.36)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Paper variant="outlined" sx={{ overflow: "hidden", borderRadius: 1, borderColor: "divider", bgcolor: "background.paper", boxShadow: "0 20px 52px rgba(0,0,0,0.28)" }}>
+          <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", bgcolor: "background.default", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <Typography variant="h5" sx={{ fontWeight: 900 }}>Category tree</Typography>
             <Typography variant="caption" color="text.secondary">{categories.length} total</Typography>
           </Box>

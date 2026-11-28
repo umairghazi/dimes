@@ -1,5 +1,6 @@
 import { buildRows, budgetTreeRows, SummaryRow } from "@/components/finance/budgetRows";
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { loadVisibleSummaryWidgets } from "@/store/overviewWidgets";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -7,7 +8,6 @@ import {
   Button,
   Checkbox,
   CircularProgress,
-  FormControlLabel,
   Grid,
   InputAdornment,
   Paper,
@@ -277,7 +277,7 @@ function SummaryHero({
         <Typography variant="h1" sx={{ mt: 1.5, color: netSavings >= 0 ? "success.main" : "primary.main" }}>
           {currency(netSavings)}
         </Typography>
-        <Typography variant="body1" sx={{ mt: 1, color: "rgba(247,242,234,0.7)", maxWidth: 560 }}>
+        <Typography variant="body1" sx={{ mt: 1, color: "text.secondary", maxWidth: 560 }}>
           A compact view of spend, income, planned budgets, and the account movement behind the month.
         </Typography>
 
@@ -287,8 +287,8 @@ function SummaryHero({
             ["Expenses", currency(totalSpend), theme.palette.primary.main],
             ["Planned spend", currency(plannedSpend), theme.palette.secondary.main],
           ].map(([label, value, color]) => (
-            <Box key={label} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "rgba(15,17,23,0.48)" }}>
-              <Typography variant="caption" sx={{ color: "rgba(247,242,234,0.58)" }}>{label}</Typography>
+            <Box key={label} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "background.default" }}>
+              <Typography variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
               <Typography variant="h5" sx={{ color, mt: 0.5 }}>{value}</Typography>
             </Box>
           ))}
@@ -296,9 +296,9 @@ function SummaryHero({
       </Box>
 
       <Box sx={{ display: "grid", alignContent: "space-between", gap: 3 }}>
-        <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "rgba(15,17,23,0.48)" }}>
+        <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "background.default" }}>
           <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 2 }}>
-            <Typography variant="caption" sx={{ color: "rgba(247,242,234,0.58)" }}>Savings rate</Typography>
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>Savings rate</Typography>
             <Typography variant="h3" sx={{ color: savingsRate >= 0 ? "success.main" : "primary.main" }}>
               {savingsRate > 0 ? "+" : ""}{savingsRate.toFixed(0)}%
             </Typography>
@@ -306,7 +306,7 @@ function SummaryHero({
           <Box sx={{ mt: 2, height: 8, borderRadius: 999, bgcolor: "rgba(247,242,234,0.14)", overflow: "hidden" }}>
             <Box sx={{ width: `${spendRatio}%`, height: "100%", bgcolor: "primary.main", borderRadius: 999 }} />
           </Box>
-          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "rgba(247,242,234,0.62)" }}>
+          <Typography variant="caption" sx={{ display: "block", mt: 1, color: "text.secondary" }}>
             {currency(totalSpend)} spent of {currency(plannedSpend)} planned
           </Typography>
         </Box>
@@ -319,7 +319,7 @@ function SummaryHero({
             <Box key={label} sx={{ display: "grid", alignItems: "end", justifyItems: "center", gap: 1.25 }}>
               <Box sx={{ width: "44%", minWidth: 54, height: `${Math.max(18, (Number(value) / maxBalance) * 180)}px`, bgcolor: color, borderRadius: "8px 8px 2px 2px" }} />
               <Box sx={{ textAlign: "center" }}>
-                <Typography variant="caption" sx={{ color: "rgba(247,242,234,0.58)" }}>{label}</Typography>
+                <Typography variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
                 <Typography variant="h5">{currency(Number(value))}</Typography>
               </Box>
             </Box>
@@ -340,8 +340,8 @@ function SummaryHeroSkeleton() {
         gap: { xs: 3, lg: 4 },
         p: { xs: 2, md: 3 },
         borderRadius: 1,
-        borderColor: "rgba(255,255,255,0.08)",
-        bgcolor: "#171a23",
+        borderColor: "divider",
+        bgcolor: "background.paper",
         minHeight: 360,
       }}
     >
@@ -352,7 +352,7 @@ function SummaryHeroSkeleton() {
         <Skeleton width="58%" height={22} sx={{ mt: 1 }} />
         <Box sx={{ mt: 3, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 1 }}>
           {[0, 1, 2].map((item) => (
-            <Box key={item} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "rgba(15,17,23,0.48)" }}>
+            <Box key={item} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "background.default" }}>
               <Skeleton width="50%" height={18} />
               <Skeleton width="72%" height={30} sx={{ mt: 0.5 }} />
             </Box>
@@ -360,7 +360,7 @@ function SummaryHeroSkeleton() {
         </Box>
       </Box>
       <Box sx={{ display: "grid", alignContent: "space-between", gap: 3 }}>
-        <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "rgba(15,17,23,0.48)" }}>
+        <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "background.default" }}>
           <Skeleton width="40%" height={18} />
           <Skeleton width="36%" height={48} sx={{ mt: 1 }} />
           <Skeleton variant="rectangular" height={8} sx={{ mt: 2, borderRadius: 999 }} />
@@ -397,7 +397,7 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
   const tooltipY = tooltip ? Math.max(top, tooltip.y - tooltipHeight - 12) : 0;
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, overflowX: "auto", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, overflowX: "auto", borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, color: "text.primary", mb: 1 }}>Money spent by date</Typography>
       {rows.length === 0 ? (
         <Typography color="text.secondary">No expenses for this month.</Typography>
@@ -509,7 +509,7 @@ function BreakdownChart({
   };
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, height: "100%", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, height: "100%", borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 2 }}>
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 900, color: "text.primary" }}>{title}</Typography>
@@ -549,7 +549,7 @@ function BreakdownChart({
                   p: 1,
                   border: "1px solid rgba(255,255,255,0.12)",
                   borderRadius: 1,
-                  bgcolor: "rgba(15,17,23,0.96)",
+                  bgcolor: "background.paper",
                   boxShadow: "0 16px 34px rgba(0,0,0,0.32)",
                   pointerEvents: "none",
                 }}
@@ -654,8 +654,8 @@ function BalanceEditor({
         p: 2,
         my: 2,
         borderRadius: 1,
-        borderColor: "rgba(255,255,255,0.08)",
-        bgcolor: "rgba(32,35,45,0.92)",
+        borderColor: "divider",
+        bgcolor: "background.paper",
       }}
     >
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2, flexWrap: "wrap", mb: 1.5 }}>
@@ -718,7 +718,7 @@ function BalanceEditor({
 
 function ChartSkeleton({ title }: { title: string }) {
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, minHeight: 320, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, p: 2, minHeight: 320, borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, color: "text.primary", mb: 2 }}>{title}</Typography>
       <Skeleton variant="rectangular" height={238} sx={{ borderRadius: 1 }} />
     </Paper>
@@ -739,7 +739,7 @@ function BudgetTable({ title, rows, type }: { title: string; rows: SummaryRow[];
   );
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900, color: type === "expense" ? "primary.main" : "success.main" }}>
           {title}
@@ -852,7 +852,7 @@ function MonthlyPlanEditor({
   };
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900, color: type === "expense" ? "primary.main" : "success.main" }}>
           {title}
@@ -953,7 +953,7 @@ function CategoryTreeTable({
   const totalAmount = nodes.reduce((sum, node) => sum + node.amount, 0);
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900, color: "primary.main" }}>Category Breakdown</Typography>
         <Typography variant="caption" color="text.secondary">{rows.length} visible</Typography>
@@ -1006,7 +1006,7 @@ function CategoryTreeTable({
 
 function BudgetTableSkeleton({ title, type }: { title: string; type: "expense" | "income" }) {
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900, color: type === "expense" ? "primary.main" : "success.main" }}>
           {title}
@@ -1027,32 +1027,6 @@ function BudgetTableSkeleton({ title, type }: { title: string; type: "expense" |
   );
 }
 
-const summaryWidgetOptions = [
-  { id: "dailySpend", label: "Daily spend" },
-  { id: "monthlyPlans", label: "Monthly plans" },
-  { id: "categoryDrilldown", label: "Category drilldown" },
-  { id: "categoryTree", label: "Category tree" },
-  { id: "expenseBudget", label: "Expense budget" },
-  { id: "incomeBudget", label: "Income budget" },
-] as const;
-
-type SummaryWidgetId = typeof summaryWidgetOptions[number]["id"];
-
-const defaultSummaryWidgets: SummaryWidgetId[] = summaryWidgetOptions.map((widget) => widget.id);
-const summaryWidgetStorageKey = "dimes.summary.visibleWidgets";
-
-function loadVisibleSummaryWidgets(): Set<SummaryWidgetId> {
-  try {
-    const stored = window.localStorage.getItem(summaryWidgetStorageKey);
-    const parsed = stored ? JSON.parse(stored) : defaultSummaryWidgets;
-    if (!Array.isArray(parsed)) return new Set(defaultSummaryWidgets);
-    const validIds = new Set(summaryWidgetOptions.map((widget) => widget.id));
-    const visible = parsed.filter((id): id is SummaryWidgetId => validIds.has(id));
-    return new Set(visible.length > 0 ? visible : defaultSummaryWidgets);
-  } catch {
-    return new Set(defaultSummaryWidgets);
-  }
-}
 
 export function Summary() {
   const queryClient = useQueryClient();
@@ -1060,7 +1034,7 @@ export function Summary() {
   const isCurrentMonth = isCurrentMonthYear(month);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => new Set());
-  const [visibleWidgets, setVisibleWidgets] = useState<Set<SummaryWidgetId>>(() => loadVisibleSummaryWidgets());
+  const [visibleWidgets] = useState(loadVisibleSummaryWidgets);
 
   const transactionsQuery = useQuery({
     queryKey: ["finance", "transactions", month],
@@ -1140,15 +1114,6 @@ export function Summary() {
       return next;
     });
   };
-  const toggleWidget = (id: SummaryWidgetId) => {
-    setVisibleWidgets((current) => {
-      const next = new Set(current);
-      if (next.has(id) && next.size > 1) next.delete(id);
-      else next.add(id);
-      window.localStorage.setItem(summaryWidgetStorageKey, JSON.stringify([...next]));
-      return next;
-    });
-  };
 
   return (
     <Box>
@@ -1222,21 +1187,6 @@ export function Summary() {
         </Grid>
       </Grid>
 
-      <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 1, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 900 }}>
-            Widgets
-          </Typography>
-          {summaryWidgetOptions.map((widget) => (
-            <FormControlLabel
-              key={widget.id}
-              control={<Checkbox size="small" checked={visibleWidgets.has(widget.id)} onChange={() => toggleWidget(widget.id)} />}
-              label={widget.label}
-              sx={{ mr: 0.5, "& .MuiFormControlLabel-label": { fontSize: "0.82rem", fontWeight: 760 } }}
-            />
-          ))}
-        </Box>
-      </Paper>
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
         {visibleWidgets.has("monthlyPlans") && (

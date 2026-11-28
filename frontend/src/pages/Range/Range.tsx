@@ -123,7 +123,7 @@ export function RangeReport() {
         )}
       />
 
-      <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 1, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+      <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 1, borderColor: "divider", bgcolor: "background.paper" }}>
         <Box sx={{ display: "flex", alignItems: "end", gap: 1.5, flexWrap: "wrap" }}>
           <TextField
             label="From"

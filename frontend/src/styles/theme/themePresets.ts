@@ -1,4 +1,4 @@
-export const themePresetIds = ["ember", "blurple", "volt", "rose", "mono"] as const;
+export const themePresetIds = ["forest", "ember", "blurple", "volt", "rose", "mono"] as const;
 
 export type ThemePresetId = (typeof themePresetIds)[number];
 
@@ -22,6 +22,24 @@ export interface ThemePreset {
 }
 
 export const themePresets: Record<ThemePresetId, ThemePreset> = {
+  forest: {
+    id: "forest",
+    name: "Forest",
+    description: "Soft white and forest green",
+    primary: "#1f6b4f",
+    secondary: "#405d85",
+    background: "#faf9f5",
+    backgroundAlt: "#f3f4ef",
+    surface: "#ffffff",
+    surfaceMuted: "#edf1ed",
+    border: "#d6ded8",
+    text: "#19241e",
+    textMuted: "#505e56",
+    success: "#216748",
+    warning: "#855516",
+    error: "#a43f2c",
+    chartColors: ["#1f6b4f", "#405d85", "#a55334", "#73589b", "#8a641e", "#397879"],
+  },
   ember: {
     id: "ember",
     name: "Ember",

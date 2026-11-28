@@ -42,7 +42,7 @@ function nullableCurrency(value: number | null): string {
 
 function ChartSkeleton({ title }: { title: string }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, minHeight: 320, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, minHeight: 320, borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, mb: 2 }}>{title}</Typography>
       <Skeleton variant="rectangular" height={240} sx={{ borderRadius: 1 }} />
     </Paper>
@@ -68,7 +68,7 @@ function IncomeExpenseChart({ months }: { months: YearlySummaryMonth[] }) {
   const ticks = [0, 0.5, 1];
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>Monthly income vs expenses</Typography>
       <Box component="svg" viewBox={`0 0 ${width} ${height}`} sx={{ width: "100%", minWidth: 760, display: "block" }}>
         {ticks.map((tick) => {
@@ -160,7 +160,7 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
   const tooltipY = tooltip ? Math.max(top, tooltip.y - tooltipHeight - 12) : 0;
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, mb: 1 }}>Ending account balance</Typography>
       {points.length === 0 ? (
         <Typography color="text.secondary">No balances entered for this year.</Typography>
@@ -258,7 +258,7 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
   const tooltipY = tooltip ? Math.max(top, tooltip.y - tooltipHeight - 12) : 0;
 
   return (
-    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ p: 2, borderRadius: 1, overflowX: "auto", borderColor: "divider", bgcolor: "background.paper" }}>
       <Typography variant="h5" sx={{ fontWeight: 900, mb: 0.5 }}>Balance vs monthly cashflow</Typography>
       <Typography variant="caption" color="text.secondary">Bars show monthly net cashflow. Line shows ending account balance.</Typography>
       {balanceMonths.length === 0 ? (
@@ -386,7 +386,7 @@ function CategorySpendTable({
   const treeRows = useMemo(() => toCategoryTreeRows(rows), [rows]);
 
   return (
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", mb: 2, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", mb: 2, borderColor: "divider", bgcolor: "background.paper" }}>
       <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h5" sx={{ fontWeight: 900, color: "text.primary" }}>Yearly spend by category</Typography>
         <Typography variant="caption" color="text.secondary">{treeRows.length} categories · {monthCount} months</Typography>
@@ -464,7 +464,7 @@ export function Year() {
           <Typography variant="overline" color="primary.main" sx={{ fontWeight: 900 }}>Year to date</Typography>
           <Typography variant="h1" sx={{ fontWeight: 900 }}>{year}</Typography>
         </Box>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, px: 1, py: 0.5, border: "1px solid", borderColor: "rgba(255,255,255,0.1)", borderRadius: 1, bgcolor: "rgba(32,35,45,0.92)" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, px: 1, py: 0.5, border: "1px solid", borderColor: "rgba(255,255,255,0.1)", borderRadius: 1, bgcolor: "background.paper" }}>
           <IconButton size="small" onClick={() => setYear((value) => value - 1)}>
             <ChevronLeftIcon />
           </IconButton>
@@ -484,7 +484,7 @@ export function Year() {
         <Grid size={{ xs: 12, md: 3 }}>{yearlyQuery.isLoading ? <Skeleton height={110} /> : <MetricCard label="Latest ending balance" value={nullableCurrency(latestEndingBalance)} />}</Grid>
       </Grid>
 
-      <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", mb: 2, borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(32,35,45,0.92)" }}>
+      <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden", mb: 2, borderColor: "divider", bgcolor: "background.paper" }}>
         <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="h5" sx={{ fontWeight: 900, color: "text.primary" }}>Monthly breakdown</Typography>
           <Typography variant="caption" color="text.secondary">Click a month to open overview</Typography>

@@ -48,7 +48,7 @@ function LedgerTableSkeleton({ title, height = 520 }: { title: string; height?: 
         overflow: "hidden",
       }}
     >
-      <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(15,17,23,0.36)" }}>
+      <Box sx={{ px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
         <Typography variant="h5" sx={{ fontWeight: 900 }}>{title}</Typography>
         <Skeleton width={170} height={18} sx={{ mt: 0.35 }} />
       </Box>

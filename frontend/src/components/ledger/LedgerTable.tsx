@@ -296,12 +296,12 @@ export function LedgerTable({
       sx={{
         overflow: "hidden",
         borderRadius: 1,
-        borderColor: "rgba(255,255,255,0.08)",
-        bgcolor: "rgba(32,35,45,0.94)",
+        borderColor: "divider",
+        bgcolor: "background.paper",
         boxShadow: "0 20px 52px rgba(0,0,0,0.28)",
       }}
     >
-      <Box aria-busy={isSaving} sx={{ px: 1.5, py: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, borderBottom: "1px solid", borderColor: "rgba(255,255,255,0.08)", bgcolor: "rgba(15,17,23,0.36)" }}>
+      <Box aria-busy={isSaving} sx={{ px: 1.5, py: 1.25, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, borderBottom: "1px solid", borderColor: "divider", bgcolor: "background.default" }}>
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 900, color: kind === "expense" ? "primary.main" : "success.main" }}>
             {title}
@@ -367,7 +367,7 @@ export function LedgerTable({
               height: 38,
             },
             "& .MuiTableCell-head": {
-              bgcolor: "#262a36",
+              bgcolor: "background.paper",
               color: "text.secondary",
               fontWeight: 900,
               textTransform: "none",
@@ -541,7 +541,16 @@ export function LedgerTable({
               </TableRow>
             ))}
 
-            <TableRow sx={{ bgcolor: "rgba(255,107,44,0.08)" }}>
+            <TableRow sx={{
+              "& > .MuiTableCell-root": {
+                position: "sticky",
+                bottom: 0,
+                zIndex: 1,
+                bgcolor: "background.paper",
+                borderTop: "1px solid",
+                borderTopColor: "divider",
+              },
+            }}>
               <TableCell padding="checkbox" />
               <TableCell>
                 <TextField

@@ -6,7 +6,9 @@ import { useMemo } from "react";
 
 export default function App() {
   const themeId = useThemeStore((state) => state.themeId);
-  const theme = useMemo(() => createAppTheme(themeId), [themeId]);
+  const font = useThemeStore((state) => state.font);
+  const mode = useThemeStore((state) => state.appearanceMode);
+  const theme = useMemo(() => createAppTheme(themeId, font, mode), [themeId, font, mode]);
 
   return (
     <ThemeProvider theme={theme}>
