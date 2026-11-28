@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -18,7 +18,7 @@ ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 RUN npm run build
 
 # Serve stage — tiny final image, no source or devDeps
-FROM node:20-alpine
+FROM node:24-alpine
 RUN npm install -g serve@14
 COPY --from=builder /app/dist /dist
 CMD ["sh", "-c", "serve -s /dist -l ${PORT:-3000}"]
