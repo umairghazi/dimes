@@ -50,6 +50,17 @@ export function createAppTheme(id: ThemePresetId) {
       chartColors: preset.chartColors,
     },
     components: {
+      MuiButtonBase: {
+        defaultProps: { disableRipple: true },
+        styleOverrides: {
+          root: {
+            "&.Mui-focusVisible": {
+              outline: `2px solid ${preset.primary}`,
+              outlineOffset: -2,
+            },
+          },
+        },
+      },
       MuiCssBaseline: { styleOverrides: { body: { background: preset.background } } },
       MuiCard: {
         styleOverrides: {
@@ -62,6 +73,7 @@ export function createAppTheme(id: ThemePresetId) {
         },
       },
       MuiButton: {
+        defaultProps: { disableElevation: true },
         styleOverrides: {
           outlined: {
             borderColor: preset.border,
