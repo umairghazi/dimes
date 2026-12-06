@@ -66,8 +66,8 @@ const importTransactionsSchema = z.object({
 });
 const monthlyBalanceSchema = z.object({
   monthYear: z.string().regex(/^\d{4}-\d{2}$/),
-  startingBalance: z.number().min(0),
-  endingBalance: z.number().min(0).nullable().optional(),
+  startingBalance: z.number(),
+  endingBalance: z.number().nullable().optional(),
   currency: z.string().trim().min(3).max(3).default("CAD"),
 });
 const monthlyPlanSchema = z.object({

@@ -143,16 +143,19 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const max = Math.max(...points.map((month) => month.endingBalance ?? 0), 1);
+  const min = Math.min(...points.map((month) => month.endingBalance ?? 0), 0);
+  const balanceY = (value: number) => top + (max - value) / (max - min) * plotHeight;
+  const zeroY = balanceY(0);
   const band = plotWidth / 12;
   const chartPoints: BalanceChartPoint[] = points.map((month) => {
     const index = months.findIndex((candidate) => candidate.monthYear === month.monthYear);
     const x = left + band * index + band / 2;
-    const y = top + plotHeight - ((month.endingBalance ?? 0) / max) * plotHeight;
+    const y = balanceY(month.endingBalance ?? 0);
     return { month, x, y, value: month.endingBalance ?? 0 };
   });
   const line = smoothPath(chartPoints);
   const area = chartPoints.length > 0
-    ? `${line} L ${chartPoints[chartPoints.length - 1].x} ${top + plotHeight} L ${chartPoints[0].x} ${top + plotHeight} Z`
+    ? `${line} L ${chartPoints[chartPoints.length - 1].x} ${zeroY} L ${chartPoints[0].x} ${zeroY} Z`
     : "";
   const tooltipWidth = 168;
   const tooltipHeight = 64;
@@ -171,11 +174,11 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
             return (
               <g key={tick}>
                 <line x1={left} x2={width - right} y1={y} y2={y} stroke="currentColor" opacity="0.12" />
-                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill={theme.palette.text.secondary}>{currency(max * tick)}</text>
+                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill={theme.palette.text.secondary}>{currency(min + (max - min) * tick)}</text>
               </g>
             );
           })}
-          <line x1={left} x2={width - right} y1={top + plotHeight} y2={top + plotHeight} stroke="#535b70" />
+          <line x1={left} x2={width - right} y1={zeroY} y2={zeroY} stroke="#535b70" />
           {area && <path d={area} fill={`${theme.palette.secondary.main}1f`} />}
           <path d={line} fill="none" stroke={theme.palette.secondary.main} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
           {months.map((month, index) => {
@@ -183,7 +186,7 @@ function BalanceTrendChart({ months }: { months: YearlySummaryMonth[] }) {
             if (month.endingBalance === null) {
               return <text key={month.monthYear} x={x} y={height - 24} textAnchor="middle" fontSize="12" fill={theme.palette.text.secondary}>{month.monthLabel}</text>;
             }
-            const y = top + plotHeight - (month.endingBalance / max) * plotHeight;
+            const y = balanceY(month.endingBalance);
             const point = chartPoints.find((candidate) => candidate.month.monthYear === month.monthYear);
             return (
               <g key={month.monthYear}>
@@ -239,7 +242,7 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
   const bottom = 58;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
-  const balanceMax = Math.max(...balanceMonths.map((month) => month.endingBalance ?? 0), 1);
+  const balanceMax = Math.max(...balanceMonths.map((month) => Math.abs(month.endingBalance ?? 0)), 1);
   const netMax = Math.max(...months.map((month) => Math.abs(month.net)), 1);
   const band = plotWidth / 12;
   const barWidth = Math.min(34, band * 0.42);
@@ -248,7 +251,7 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
   const balancePoints: BalanceChartPoint[] = balanceMonths.map((month) => {
     const index = months.findIndex((candidate) => candidate.monthYear === month.monthYear);
     const x = left + band * index + band / 2;
-    const y = top + plotHeight - ((month.endingBalance ?? 0) / balanceMax) * plotHeight;
+    const y = zeroY - ((month.endingBalance ?? 0) / balanceMax) * plotHeight / 2;
     return { month, x, y, value: month.endingBalance ?? 0 };
   });
   const line = smoothPath(balancePoints);
@@ -270,7 +273,7 @@ function BalanceCashflowComboChart({ months }: { months: YearlySummaryMonth[] })
             return (
               <g key={tick}>
                 <line x1={left} x2={width - right} y1={y} y2={y} stroke="currentColor" opacity="0.1" />
-                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill="#b5bbcb">{currency(balanceMax * tick)}</text>
+                <text x={left - 10} y={y + 4} textAnchor="end" fontSize="12" fill="#b5bbcb">{currency(balanceMax * (2 * tick - 1))}</text>
               </g>
             );
           })}

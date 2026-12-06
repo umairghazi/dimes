@@ -163,6 +163,12 @@ describe("finance controller", () => {
     expect(put.monthlySummaryService.upsertBalance).toHaveBeenCalledWith("user", {
       monthYear: "2026-09", startingBalance: 0, endingBalance: null, currency: "CAD",
     });
+
+    const negative = harness({ body: { monthYear: "2026-10", startingBalance: -125.5, endingBalance: -40 } });
+    await upsertMonthlyBalance(negative.req, negative.res, negative.next);
+    expect(negative.monthlySummaryService.upsertBalance).toHaveBeenCalledWith("user", {
+      monthYear: "2026-10", startingBalance: -125.5, endingBalance: -40, currency: "CAD",
+    });
   });
 
   it.each([
@@ -175,7 +181,7 @@ describe("finance controller", () => {
     [getDateRangeSummary, { query: { from: "2026-10-01", to: "2026-09-01" } }],
     [getDateRangeSummary, { query: { from: "2025-01-01", to: "2026-09-01" } }],
     [upsertMonthlyPlan, { body: { monthYear: "bad", categoryName: "", type: "expense", plannedAmount: -1 } }],
-    [upsertMonthlyBalance, { body: { monthYear: "2026-09", startingBalance: -1 } }],
+    [upsertMonthlyBalance, { body: { monthYear: "2026-09", startingBalance: "-1" } }],
   ])("forwards validation failures from %s", async (handler, request) => {
     const h = harness(request as Partial<Request>);
     await handler(h.req, h.res, h.next);

@@ -249,7 +249,8 @@ function SummaryHero({
   const theme = useTheme();
   const savingsRate = startingBalance > 0 ? (netSavings / startingBalance) * 100 : 0;
   const spendRatio = plannedSpend > 0 ? Math.min(100, (totalSpend / plannedSpend) * 100) : 0;
-  const maxBalance = Math.max(startingBalance, endingBalance, 1);
+  const maxBalance = Math.max(Math.abs(startingBalance), Math.abs(endingBalance), 1);
+  const balanceZero = Math.min(startingBalance, endingBalance) < 0 ? 90 : 180;
 
   return (
     <Paper
@@ -317,7 +318,13 @@ function SummaryHero({
             ["End", endingBalance, endingBalance >= startingBalance ? theme.palette.success.main : theme.palette.primary.main],
           ].map(([label, value, color]) => (
             <Box key={label} sx={{ display: "grid", alignItems: "end", justifyItems: "center", gap: 1.25 }}>
-              <Box sx={{ width: "44%", minWidth: 54, height: `${Math.max(18, (Number(value) / maxBalance) * 180)}px`, bgcolor: color, borderRadius: "8px 8px 2px 2px" }} />
+              <Box sx={{ position: "relative", width: "100%", height: 180 }}>
+                <Box sx={{ position: "absolute", top: balanceZero, width: "100%", borderTop: 1, borderColor: "divider" }} />
+                <Box sx={{ position: "absolute", left: "28%", width: "44%",
+                  top: balanceZero - Math.max(0, Number(value)) / maxBalance * balanceZero,
+                  height: Math.abs(Number(value)) / maxBalance * balanceZero,
+                  bgcolor: Number(value) < 0 ? "error.main" : color, borderRadius: 0.5 }} />
+              </Box>
               <Box sx={{ textAlign: "center" }}>
                 <Typography variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
                 <Typography variant="h5">{currency(Number(value))}</Typography>
@@ -599,7 +606,7 @@ function parseMoneyInput(value: string): number | null {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const parsed = Number(trimmed.replace(/[$,\s]/g, ""));
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function BalanceEditor({
@@ -680,7 +687,7 @@ function BalanceEditor({
           onChange={(event) => setStarting(event.target.value)}
           slotProps={{
             input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-            htmlInput: { min: 0, step: "0.01" },
+            htmlInput: { step: "0.01" },
           }}
         />
         <TextField
@@ -693,7 +700,7 @@ function BalanceEditor({
           placeholder={calculatedEndingBalance.toFixed(2)}
           slotProps={{
             input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-            htmlInput: { min: 0, step: "0.01" },
+            htmlInput: { step: "0.01" },
           }}
         />
         <Button
