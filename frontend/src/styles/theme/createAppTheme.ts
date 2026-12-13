@@ -100,12 +100,14 @@ export function createAppTheme(id: ThemePresetId, font: FontPreference = "theme"
       },
       MuiPaper: {
         styleOverrides: {
-          outlined: { borderColor: preset.border },
+          root: { backgroundImage: "none" },
+          outlined: { borderColor: preset.border, boxShadow: "none" },
         },
       },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {
+          root: { borderRadius: 6, textTransform: "none", fontWeight: 650, letterSpacing: 0, transition: "background-color 120ms, border-color 120ms, color 120ms", "@media (prefers-reduced-motion: reduce)": { transition: "none" } },
           outlined: {
             borderColor: preset.border,
             "&:hover": { borderColor: preset.primary, backgroundColor: alpha(preset.primary, 0.1) },
@@ -116,9 +118,12 @@ export function createAppTheme(id: ThemePresetId, font: FontPreference = "theme"
         styleOverrides: {
           root: {
             "& .MuiOutlinedInput-root": {
+              borderRadius: 6,
+              backgroundColor: preset.surface,
               "& fieldset": { borderColor: preset.border },
               "&:hover fieldset": { borderColor: alpha(preset.primary, 0.65) },
-              "&.Mui-focused fieldset": { borderColor: preset.primary },
+              "&.Mui-focused": { outline: `2px solid ${alpha(preset.primary, 0.35)}`, outlineOffset: 1 },
+              "&.Mui-focused fieldset": { borderColor: preset.primary, borderWidth: 1 },
             },
           },
         },

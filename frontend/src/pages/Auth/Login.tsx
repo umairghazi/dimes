@@ -84,10 +84,7 @@ export function Login() {
         </Typography>
 
         <Typography variant="h3" sx={{ fontWeight: 850, mb: 0.5 }}>
-          Welcome back
-        </Typography>
-        <Typography color="text.secondary" sx={{ mb: 4, fontSize: "0.9375rem" }}>
-          Sign in to your account to continue.
+          Sign in to Dimes
         </Typography>
 
         {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}

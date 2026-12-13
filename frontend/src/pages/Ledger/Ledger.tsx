@@ -158,13 +158,14 @@ export function Ledger() {
             <LedgerTableSkeleton title="Expenses" />
           ) : (
             <LedgerTable
+              key={month}
               title="Expenses"
               kind="expense"
               isSaving={createMutation.isPending || updateMutation.isPending || deleteMutation.isPending}
               rows={expenseRows}
               categories={categories}
               defaultDate={range.defaultDate}
-              onCreate={async (draft) => { await createMutation.mutateAsync({ ...draft, monthYear: month, currency: "USD", source: "manual", isRecurring: false, tags: [] }); }}
+              onCreate={(draft) => createMutation.mutateAsync({ ...draft, monthYear: month, currency: "USD", source: "manual", isRecurring: false, tags: [] })}
               onUpdate={async (id, patch) => { await updateMutation.mutateAsync({ id, patch }); }}
               onDelete={async (id) => { await deleteMutation.mutateAsync(id); }}
             />
@@ -175,13 +176,14 @@ export function Ledger() {
             <LedgerTableSkeleton title="Income" />
           ) : (
             <LedgerTable
+              key={month}
               title="Income"
               kind="income"
               isSaving={createMutation.isPending || updateMutation.isPending || deleteMutation.isPending}
               rows={incomeRows}
               categories={categories}
               defaultDate={range.defaultDate}
-              onCreate={async (draft) => { await createMutation.mutateAsync({ ...draft, monthYear: month, currency: "USD", source: "manual", isRecurring: false, tags: [] }); }}
+              onCreate={(draft) => createMutation.mutateAsync({ ...draft, monthYear: month, currency: "USD", source: "manual", isRecurring: false, tags: [] })}
               onUpdate={async (id, patch) => { await updateMutation.mutateAsync({ id, patch }); }}
               onDelete={async (id) => { await deleteMutation.mutateAsync(id); }}
             />

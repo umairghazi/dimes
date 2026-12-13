@@ -247,7 +247,7 @@ function SummaryHero({
   netSavings: number;
 }) {
   const theme = useTheme();
-  const savingsRate = startingBalance > 0 ? (netSavings / startingBalance) * 100 : 0;
+  const savingsRate = startingBalance > 0 ? (netSavings / startingBalance) * 100 : null;
   const spendRatio = plannedSpend > 0 ? Math.min(100, (totalSpend / plannedSpend) * 100) : 0;
   const maxBalance = Math.max(Math.abs(startingBalance), Math.abs(endingBalance), 1);
   const balanceZero = Math.min(startingBalance, endingBalance) < 0 ? 90 : 180;
@@ -263,11 +263,11 @@ function SummaryHero({
         borderRadius: 1,
         borderColor: "divider",
         bgcolor: "background.paper",
-        backgroundImage: theme.app.warmHeroGradient,
+        backgroundImage: "none",
         color: "text.primary",
         overflow: "hidden",
         position: "relative",
-        boxShadow: "0 24px 70px rgba(18,16,13,0.16)",
+        boxShadow: "none",
       }}
     >
       <Box>
@@ -288,7 +288,7 @@ function SummaryHero({
             ["Expenses", currency(totalSpend), theme.palette.primary.main],
             ["Planned spend", currency(plannedSpend), theme.palette.secondary.main],
           ].map(([label, value, color]) => (
-            <Box key={label} sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 1.5, bgcolor: "background.default" }}>
+            <Box key={label} sx={{ borderTop: "1px solid", borderColor: "divider", p: 1.5, bgcolor: "transparent" }}>
               <Typography variant="caption" sx={{ color: "text.secondary" }}>{label}</Typography>
               <Typography variant="h5" sx={{ color, mt: 0.5 }}>{value}</Typography>
             </Box>
@@ -297,18 +297,18 @@ function SummaryHero({
       </Box>
 
       <Box sx={{ display: "grid", alignContent: "space-between", gap: 3 }}>
-        <Box sx={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 1, p: 2, bgcolor: "background.default" }}>
-          <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 2 }}>
-            <Typography variant="caption" sx={{ color: "text.secondary" }}>Savings rate</Typography>
+        <Box sx={{ borderTop: "1px solid", borderColor: "divider", p: 2, bgcolor: "transparent" }}>
+          {savingsRate !== null && <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 2 }}>
+            <Typography variant="caption" sx={{ color: "text.secondary" }}>Cash flow vs. starting balance</Typography>
             <Typography variant="h3" sx={{ color: savingsRate >= 0 ? "success.main" : "primary.main" }}>
-              {savingsRate > 0 ? "+" : ""}{savingsRate.toFixed(0)}%
+              {`${savingsRate > 0 ? "+" : ""}${savingsRate.toFixed(0)}%`}
             </Typography>
-          </Box>
+          </Box>}
           <Box sx={{ mt: 2, height: 8, borderRadius: 999, bgcolor: "rgba(247,242,234,0.14)", overflow: "hidden" }}>
             <Box sx={{ width: `${spendRatio}%`, height: "100%", bgcolor: "primary.main", borderRadius: 999 }} />
           </Box>
           <Typography variant="caption" sx={{ display: "block", mt: 1, color: "text.secondary" }}>
-            {currency(totalSpend)} spent of {currency(plannedSpend)} planned
+            {plannedSpend > 0 ? `Budget used: ${currency(totalSpend)} of ${currency(plannedSpend)}` : "No expense budget set."}
           </Typography>
         </Box>
 
@@ -322,7 +322,7 @@ function SummaryHero({
                 <Box sx={{ position: "absolute", top: balanceZero, width: "100%", borderTop: 1, borderColor: "divider" }} />
                 <Box sx={{ position: "absolute", left: "28%", width: "44%",
                   top: balanceZero - Math.max(0, Number(value)) / maxBalance * balanceZero,
-                  height: Math.abs(Number(value)) / maxBalance * balanceZero,
+                  height: `${Math.abs(Number(value)) / maxBalance * balanceZero}px`,
                   bgcolor: Number(value) < 0 ? "error.main" : color, borderRadius: 0.5 }} />
               </Box>
               <Box sx={{ textAlign: "center" }}>
@@ -434,6 +434,11 @@ function SpendByDateChart({ rows }: { rows: BreakdownRow[] }) {
                   width={bandWidth}
                   height={plotHeight}
                   fill="transparent"
+                  tabIndex={0}
+                  aria-label={`${formatShortDate(row.label)}: ${currencyWithCents(row.amount)}`}
+                  onFocus={() => setTooltip({ row, x, y: Math.max(barTop, top + 18) })}
+                  onBlur={() => setTooltip(null)}
+                  onPointerDown={() => setTooltip({ row, x, y: Math.max(barTop, top + 18) })}
                   onMouseMove={() => setTooltip({ row, x, y: Math.max(barTop, top + 18) })}
                   onMouseLeave={() => setTooltip(null)}
                 />
@@ -572,8 +577,16 @@ function BreakdownChart({
             {rows.slice(0, 10).map((row, index) => (
               <Box
                 key={row.label}
-                onClick={() => row.hasChildren && onSelect?.(row)}
+                component={row.hasChildren ? "button" : "div"}
+                type={row.hasChildren ? "button" : undefined}
+                onClick={row.hasChildren ? () => onSelect?.(row) : undefined}
                 sx={{
+                  border: 0,
+                  bgcolor: "transparent",
+                  color: "inherit",
+                  textAlign: "left",
+                  px: 0,
+                  "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main" },
                   display: "grid",
                   gridTemplateColumns: "14px 1fr auto",
                   gap: 1,
@@ -1035,6 +1048,10 @@ function BudgetTableSkeleton({ title, type }: { title: string; type: "expense" |
 }
 
 
+function unavailable(...queries: { isError: boolean; data: unknown }[]) {
+  return queries.some((query) => query.isError && query.data === undefined);
+}
+
 export function Summary() {
   const queryClient = useQueryClient();
   const { month, prevMonth, nextMonth } = useMonthStore();
@@ -1126,6 +1143,7 @@ export function Summary() {
     <Box>
       <PageHero
         eyebrow="Overview"
+        variant="plain"
         title={formatMonthLabel(month)}
         actions={(
           <MonthSwitcher
@@ -1137,12 +1155,20 @@ export function Summary() {
         )}
       />
 
-      {transactionsQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to load transactions</Alert>}
-      {plansQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to load monthly plans</Alert>}
-      {balanceQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to load monthly balance</Alert>}
-      {categoriesQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to load categories</Alert>}
+      {([
+        ["transactions", transactionsQuery],
+        ["monthly plans", plansQuery],
+        ["monthly balance", balanceQuery],
+        ["expense categories", categoriesQuery],
+        ["categories", allCategoriesQuery],
+      ] as const).map(([label, query]) => query.isError && (
+        <Alert key={label} severity="error" sx={{ mb: 2 }}
+          action={<Button color="inherit" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry {label}</Button>}>
+          {query.data === undefined ? `Could not load ${label}.` : `Could not refresh ${label}. Showing the last loaded data.`}
+        </Alert>
+      ))}
 
-      {transactionsQuery.isLoading || balanceQuery.isLoading || plansQuery.isLoading ? (
+      {unavailable(transactionsQuery, balanceQuery, plansQuery, allCategoriesQuery) ? <Typography>Monthly position unavailable.</Typography> : transactionsQuery.isLoading || balanceQuery.isLoading || plansQuery.isLoading || allCategoriesQuery.isLoading ? (
         <SummaryHeroSkeleton />
       ) : (
         <SummaryHero
@@ -1155,31 +1181,31 @@ export function Summary() {
         />
       )}
 
-      <BalanceEditor
+      {!unavailable(balanceQuery, transactionsQuery) && <BalanceEditor
         month={month}
         balance={balanceQuery.data}
         calculatedEndingBalance={calculatedEndingBalance}
-        isLoading={balanceQuery.isLoading}
+        isLoading={balanceQuery.isLoading || transactionsQuery.isLoading}
         isSaving={balanceMutation.isPending}
         onSave={async (data) => {
           await balanceMutation.mutateAsync({ monthYear: month, ...data });
         }}
-      />
+      />}
 
       {balanceMutation.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to save account balances</Alert>}
 
       <Grid container spacing={2} sx={{ my: 2 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
-          {balanceQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Starting Balance" value={currency(startingBalance)} />}
+          {balanceQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Starting Balance" value={unavailable(balanceQuery) ? "Unavailable" : currency(startingBalance)} />}
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
-          {balanceQuery.isLoading || transactionsQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Ending Balance" value={currency(endingBalance)} />}
+          {balanceQuery.isLoading || transactionsQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Ending Balance" value={unavailable(balanceQuery, transactionsQuery) ? "Unavailable" : currency(endingBalance)} />}
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
-          {transactionsQuery.isLoading || plansQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Income" value={currency(totalIncome)} helper={`${incomeRows.length} categories`} />}
+          {transactionsQuery.isLoading || plansQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Income" value={unavailable(transactionsQuery) ? "Unavailable" : currency(totalIncome)} />}
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
-          {transactionsQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Expenses" value={currency(totalSpend)} helper={`${transactions.length} rows loaded`} />}
+          {transactionsQuery.isLoading ? <MetricCardSkeleton /> : <MetricCard label="Expenses" value={unavailable(transactionsQuery) ? "Unavailable" : currency(totalSpend)} />}
         </Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
           {transactionsQuery.isLoading ? (
@@ -1187,7 +1213,7 @@ export function Summary() {
           ) : (
             <MetricCard
               label="Average per day"
-              value={currencyWithCents(averageDailySpend)}
+              value={unavailable(transactionsQuery) ? "Unavailable" : currencyWithCents(averageDailySpend)}
               helper={`${elapsedDays} calendar ${elapsedDays === 1 ? "day" : "days"}`}
             />
           )}
@@ -1199,7 +1225,7 @@ export function Summary() {
         {visibleWidgets.has("monthlyPlans") && (
           <>
             <Grid size={{ xs: 12, lg: 7 }}>
-              {plansQuery.isLoading || transactionsQuery.isLoading || allCategoriesQuery.isLoading ? (
+              {unavailable(plansQuery, transactionsQuery, allCategoriesQuery) ? <Typography>Plan editor unavailable.</Typography> : plansQuery.isLoading || transactionsQuery.isLoading || allCategoriesQuery.isLoading ? (
                 <BudgetTableSkeleton title="Edit expense plans" type="expense" />
               ) : (
                 <MonthlyPlanEditor
@@ -1215,7 +1241,7 @@ export function Summary() {
               )}
             </Grid>
             <Grid size={{ xs: 12, lg: 5 }}>
-              {plansQuery.isLoading || transactionsQuery.isLoading || allCategoriesQuery.isLoading ? (
+              {unavailable(plansQuery, transactionsQuery, allCategoriesQuery) ? <Typography>Plan editor unavailable.</Typography> : plansQuery.isLoading || transactionsQuery.isLoading || allCategoriesQuery.isLoading ? (
                 <BudgetTableSkeleton title="Edit income plans" type="income" />
               ) : (
                 <MonthlyPlanEditor
@@ -1231,10 +1257,10 @@ export function Summary() {
           </>
         )}
         {visibleWidgets.has("dailySpend") && <Grid size={{ xs: 12 }}>
-          {transactionsQuery.isLoading ? <ChartSkeleton title="Money spent by date" /> : <SpendByDateChart rows={dailySpend} />}
+          {unavailable(transactionsQuery) ? <Typography>Spending chart unavailable.</Typography> : transactionsQuery.isLoading ? <ChartSkeleton title="Money spent by date" /> : <SpendByDateChart rows={dailySpend} />}
         </Grid>}
         {visibleWidgets.has("categoryDrilldown") && <Grid size={{ xs: 12, lg: 5 }}>
-          {transactionsQuery.isLoading || categoriesQuery.isLoading ? (
+          {unavailable(transactionsQuery, categoriesQuery) ? <Typography>Category breakdown unavailable.</Typography> : transactionsQuery.isLoading || categoriesQuery.isLoading ? (
             <ChartSkeleton title="Category drilldown" />
           ) : (
             <BreakdownChart
@@ -1247,7 +1273,7 @@ export function Summary() {
           )}
         </Grid>}
         {visibleWidgets.has("categoryTree") && <Grid size={{ xs: 12, lg: 7 }}>
-          {transactionsQuery.isLoading || categoriesQuery.isLoading ? (
+          {unavailable(transactionsQuery, categoriesQuery) ? <Typography>Category breakdown unavailable.</Typography> : transactionsQuery.isLoading || categoriesQuery.isLoading ? (
             <BudgetTableSkeleton title="Category Breakdown" type="expense" />
           ) : (
             <CategoryTreeTable nodes={categoryTree} expanded={expandedCategories} onToggle={toggleCategory} />
@@ -1260,10 +1286,10 @@ export function Summary() {
 
       <Grid container spacing={2}>
         {visibleWidgets.has("expenseBudget") && <Grid size={{ xs: 12, lg: 7 }}>
-          {transactionsQuery.isLoading || plansQuery.isLoading ? <BudgetTableSkeleton title="Expenses" type="expense" /> : <BudgetTable title="Expenses" rows={expenseRows.filter((row) => row.spent !== 0 || row.refunded !== 0 || row.planned !== 0)} type="expense" />}
+          {unavailable(transactionsQuery, plansQuery, allCategoriesQuery) ? <Typography>Budget table unavailable.</Typography> : transactionsQuery.isLoading || plansQuery.isLoading || allCategoriesQuery.isLoading ? <BudgetTableSkeleton title="Expenses" type="expense" /> : <BudgetTable title="Expenses" rows={expenseRows.filter((row) => row.spent !== 0 || row.refunded !== 0 || row.planned !== 0)} type="expense" />}
         </Grid>}
         {visibleWidgets.has("incomeBudget") && <Grid size={{ xs: 12, lg: 5 }}>
-          {transactionsQuery.isLoading || plansQuery.isLoading ? <BudgetTableSkeleton title="Income" type="income" /> : <BudgetTable title="Income" rows={incomeRows.filter((row) => row.actual !== 0 || row.planned !== 0)} type="income" />}
+          {unavailable(transactionsQuery, plansQuery, allCategoriesQuery) ? <Typography>Budget table unavailable.</Typography> : transactionsQuery.isLoading || plansQuery.isLoading || allCategoriesQuery.isLoading ? <BudgetTableSkeleton title="Income" type="income" /> : <BudgetTable title="Income" rows={incomeRows.filter((row) => row.actual !== 0 || row.planned !== 0)} type="income" />}
         </Grid>}
       </Grid>
     </Box>
