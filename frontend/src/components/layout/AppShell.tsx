@@ -124,24 +124,18 @@ export function AppShell() {
                     minHeight: 40,
                     px: { xs: 1.25, md: 1.75 },
                     color: "text.secondary",
-                    borderColor: "transparent",
-                    bgcolor: "rgba(255,255,255,0.04)",
-                    boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.04)",
+                    borderRadius: 0,
+                    borderBottom: "2px solid transparent",
                     "&:hover": {
-                      bgcolor: "rgba(255,255,255,0.08)",
-                      borderColor: "divider",
+                      bgcolor: "action.hover",
+                      color: "text.primary",
                     },
                     "&.active": {
-                      bgcolor: "secondary.main",
-                      color: "#ffffff",
-                      borderColor: "divider",
-                      boxShadow: (theme) => `0 16px 34px ${theme.palette.secondary.main}47`,
-                      "& .MuiButton-startIcon": {
-                        color: "#ffffff",
-                      },
+                      color: "text.primary",
+                      borderBottomColor: "primary.main",
                     },
                   }}
-                  variant="outlined"
+                  variant="text"
                 >
                   {item.label}
                 </Button>

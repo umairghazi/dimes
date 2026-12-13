@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Checkbox,
@@ -41,7 +42,7 @@ interface LedgerTableProps {
   categories: FinanceCategory[];
   defaultDate: string;
   isSaving?: boolean;
-  onCreate: (draft: { date: string; description: string; amount: number; categoryId?: string | null; type: TransactionType }) => Promise<void>;
+  onCreate: (draft: { date: string; description: string; amount: number; categoryId?: string | null; type: TransactionType }) => Promise<Expense>;
   onUpdate: (id: string, patch: Partial<Expense> & { categoryId?: string | null }) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }
@@ -147,6 +148,38 @@ export function LedgerTable({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [pasteCount, setPasteCount] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const batchSize = 50;
+  const [windowEnd, setWindowEnd] = useState(batchSize);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const createdRowRef = useRef<HTMLTableRowElement>(null);
+  const createdIndex = createdId ? rows.findIndex((row) => row.id === createdId) : -1;
+  const end = Math.min(rows.length, createdIndex >= 0 ? Math.ceil((createdIndex + 1) / batchSize) * batchSize : windowEnd);
+  const start = Math.max(0, end - 2 * batchSize);
+  const hasMore = end < rows.length;
+
+  useEffect(() => {
+    if (createdIndex < 0) return;
+    createdRowRef.current?.scrollIntoView({ block: "center" });
+    setWindowEnd(Math.ceil((createdIndex + 1) / batchSize) * batchSize);
+    setCreatedId(null);
+  }, [createdIndex, batchSize]);
+
+  useEffect(() => {
+    if (!hasMore || !moreRef.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        observer.disconnect();
+        setWindowEnd(end + batchSize);
+        if (end >= 2 * batchSize && scrollRef.current) scrollRef.current.scrollTop = 0;
+      }
+    }, { root: scrollRef.current, rootMargin: "0px 0px 120px 0px" });
+    observer.observe(moreRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, end, batchSize]);
   const [bulkCategoryId, setBulkCategoryId] = useState("");
   const [draftType, setDraftType] = useState<TransactionType>(kind);
 
@@ -171,12 +204,26 @@ export function LedgerTable({
     });
   };
 
+  const deleteRows = async (ids: string[]) => {
+    setDeleteError("");
+    setDeleting(true);
+    const succeeded = new Set<string>();
+    try {
+      for (const id of ids) {
+        try { await onDelete(id); succeeded.add(id); } catch { /* Leave failed rows available to retry. */ }
+      }
+      setSelectedIds((current) => new Set([...current].filter((id) => !succeeded.has(id))));
+      const failed = ids.length - succeeded.size;
+      if (failed) setDeleteError(`Deleted ${succeeded.size} of ${ids.length}. Could not delete ${failed}. Try again.`);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const bulkDelete = async () => {
     const ids = [...selectedIds];
-    for (const id of ids) {
-      await onDelete(id);
-    }
-    setSelectedIds(new Set());
+    if (!ids.length || !window.confirm(`Permanently delete ${ids.length} selected transactions?`)) return;
+    await deleteRows(ids);
   };
 
   const bulkApplyCategory = async () => {
@@ -259,13 +306,14 @@ export function LedgerTable({
   const addDraft = async () => {
     const amount = Number(draft.amount);
     if (!draft.date || !draft.description.trim() || !Number.isFinite(amount) || amount <= 0) return;
-    await onCreate({
+    const created = await onCreate({
       date: draft.date,
       description: draft.description.trim(),
       amount,
       categoryId: draft.categoryId || null,
       type: draftType,
     });
+    setCreatedId(created.id);
     setDraft(blankDraft(draft.date));
   };
 
@@ -341,7 +389,7 @@ export function LedgerTable({
                 </IconButton>
               </span>
             </Tooltip>
-            <Button size="small" color="error" onClick={() => void bulkDelete()}>
+            <Button size="small" color="error" disabled={deleting} onClick={() => void bulkDelete()}>
               Delete
             </Button>
           </Box>
@@ -352,8 +400,13 @@ export function LedgerTable({
         )}
       </Box>
 
-      <Box component="fieldset" disabled={isSaving} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
-      <TableContainer sx={{ maxHeight: "calc(100vh - 218px)", overflowX: "auto" }}>
+      {deleteError && <Alert severity="error" onClose={() => setDeleteError("")}>{deleteError}</Alert>}
+      {start > 0 && <Button size="small" onClick={() => {
+        setWindowEnd(Math.max(2 * batchSize, end - batchSize));
+        if (scrollRef.current) scrollRef.current.scrollTop = 0;
+      }}>Show earlier transactions</Button>}
+      <Box component="fieldset" disabled={isSaving || deleting} sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
+      <TableContainer ref={scrollRef} sx={{ maxHeight: "calc(100vh - 218px)", overflowX: "auto" }}>
         <Table
           stickyHeader
           size="small"
@@ -397,6 +450,7 @@ export function LedgerTable({
                 <Checkbox
                   size="small"
                   checked={allVisibleSelected}
+                  slotProps={{ input: { "aria-label": "Select all transactions in this table for the month" } }}
                   indeterminate={selectedCount > 0 && !allVisibleSelected}
                   onChange={(e) => toggleAll(e.target.checked)}
                 />
@@ -420,8 +474,8 @@ export function LedgerTable({
           </TableHead>
 
           <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id} hover sx={{ opacity: savingId === row.id ? 0.55 : 1 }}>
+            {rows.slice(start, end).map((row) => (
+              <TableRow key={row.id} ref={row.id === createdId ? createdRowRef : undefined} hover sx={{ opacity: savingId === row.id ? 0.55 : 1 }}>
                 <TableCell padding="checkbox">
                   <Checkbox
                     size="small"
@@ -533,7 +587,9 @@ export function LedgerTable({
                 </TableCell>}
                 <TableCell align="center">
                   <Tooltip title="Delete row">
-                    <IconButton size="small" onClick={() => void onDelete(row.id)}>
+                    <IconButton size="small" aria-label={`Delete ${row.description}`} onClick={() => {
+                      if (window.confirm(`Permanently delete "${row.description}"?`)) void deleteRows([row.id]);
+                    }}>
                       {savingId === row.id ? <CircularProgress size={16} /> : <DeleteIcon fontSize="small" />}
                     </IconButton>
                   </Tooltip>
@@ -541,6 +597,16 @@ export function LedgerTable({
               </TableRow>
             ))}
 
+            {hasMore && <TableRow>
+              <TableCell colSpan={kind === "expense" ? 7 : 6}>
+                <Button ref={moreRef} size="small" onClick={() => {
+                  setWindowEnd(end + batchSize);
+                  if (end >= 2 * batchSize && scrollRef.current) scrollRef.current.scrollTop = 0;
+                }}>
+                  Show more transactions
+                </Button>
+              </TableCell>
+            </TableRow>}
             <TableRow sx={{
               "& > .MuiTableCell-root": {
                 position: "sticky",
