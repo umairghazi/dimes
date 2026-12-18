@@ -22,6 +22,7 @@ import { MetricCard, MetricCardSkeleton } from "@/components/finance/MetricCard"
 import { PageHero } from "@/components/finance/PageHero";
 import { currency, currencyWithCents, signedCurrency } from "@/components/finance/financeFormat";
 import { WidgetCard } from "@/components/finance/WidgetCard";
+import { BalanceCashflowComboChart, BalanceTrendChart, ChartSkeleton, IncomeExpenseChart } from "@/components/finance/PeriodCharts";
 
 function isoDate(date: Date): string {
   const year = date.getFullYear();
@@ -95,13 +96,35 @@ export function RangeReport() {
   const [draftFrom, setDraftFrom] = useState(yearStart);
   const [draftTo, setDraftTo] = useState(today);
   const [range, setRange] = useState({ from: yearStart(), to: today() });
-  const invalidRange = !draftFrom || !draftTo || draftFrom > draftTo;
+  const rangeLimit = new Date(`${draftFrom}T00:00:00Z`);
+  rangeLimit.setUTCFullYear(rangeLimit.getUTCFullYear() + 5);
+  const tooLong = Date.parse(`${draftTo}T00:00:00Z`) > rangeLimit.getTime();
+  const invalidRange = !draftFrom || !draftTo || draftFrom > draftTo || tooLong;
 
   const rangeQuery = useQuery({
     queryKey: ["finance", "range-summary", range.from, range.to],
     queryFn: () => financeApi.dateRangeSummary(range.from, range.to),
   });
   const data = rangeQuery.data;
+  const reportedMonths = (data?.months ?? []).map((month) => ({
+    ...month,
+    startingBalance: month.startingBalance ?? null,
+    endingBalance: month.endingBalance ?? null,
+  }));
+  const monthsByKey = new Map(reportedMonths.map((month) => [month.monthYear, month]));
+  if (reportedMonths.length > 0) {
+    const date = new Date(`${range.from.slice(0, 7)}-01T00:00:00Z`);
+    while (date.toISOString().slice(0, 7) <= range.to.slice(0, 7)) {
+      const monthYear = date.toISOString().slice(0, 7);
+      if (!monthsByKey.has(monthYear)) monthsByKey.set(monthYear, {
+        monthYear,
+        monthLabel: date.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
+        income: 0, expenses: 0, net: 0, transactionCount: 0, startingBalance: null, endingBalance: null,
+      });
+      date.setUTCMonth(date.getUTCMonth() + 1);
+    }
+  }
+  const months = [...monthsByKey.values()].sort((a, b) => a.monthYear.localeCompare(b.monthYear));
   const rows = useMemo(() => categoryRows(data?.categorySpend ?? []), [data?.categorySpend]);
   const monthCount = calendarMonthCount(range.from, range.to);
 
@@ -155,7 +178,7 @@ export function RangeReport() {
             <Button size="small" variant="outlined" onClick={() => applyRange(yearStart(), today())}>Year to date</Button>
           </Box>
         </Box>
-        {invalidRange && <Typography color="error.main" variant="caption" sx={{ display: "block", mt: 1 }}>Choose a valid date range.</Typography>}
+        {invalidRange && <Typography color="error.main" variant="caption" sx={{ display: "block", mt: 1 }}>{tooLong ? "Choose a range of five years or less." : "Choose a valid date range."}</Typography>}
       </Paper>
 
       {rangeQuery.isError && <Alert severity="error" sx={{ mb: 2 }}>Failed to load the selected date range.</Alert>}
@@ -173,11 +196,11 @@ export function RangeReport() {
           <WidgetCard title="Monthly breakdown" meta={<Typography variant="caption" color="text.secondary">Selected dates only</Typography>}>
             <TableContainer sx={{ maxHeight: 520 }}>
               <Table stickyHeader size="small">
-                <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Income</TableCell><TableCell align="right">Expenses</TableCell><TableCell align="right">Net</TableCell></TableRow></TableHead>
+                <TableHead><TableRow><TableCell>Month</TableCell><TableCell align="right">Income</TableCell><TableCell align="right">Expenses</TableCell><TableCell align="right">Net</TableCell><TableCell align="right">Starting balance</TableCell><TableCell align="right">Ending balance</TableCell></TableRow></TableHead>
                 <TableBody>
-                  {rangeQuery.isLoading ? Array.from({ length: 5 }, (_, index) => <TableRow key={index}><TableCell colSpan={4}><Skeleton height={28} /></TableCell></TableRow>) :
-                    (data?.months.length ?? 0) === 0 ? <TableRow><TableCell colSpan={4}><Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>No transactions in this range.</Typography></TableCell></TableRow> :
-                      data?.months.map((month) => <TableRow key={month.monthYear} hover><TableCell sx={{ fontWeight: 800 }}>{month.monthLabel}</TableCell><TableCell align="right">{currency(month.income)}</TableCell><TableCell align="right">{currency(month.expenses)}</TableCell><TableCell align="right" sx={{ color: month.net >= 0 ? "success.main" : "primary.main", fontWeight: 800 }}>{signedCurrency(month.net)}</TableCell></TableRow>)}
+                  {rangeQuery.isLoading ? Array.from({ length: 5 }, (_, index) => <TableRow key={index}><TableCell colSpan={6}><Skeleton height={28} /></TableCell></TableRow>) :
+                    (data?.months.length ?? 0) === 0 ? <TableRow><TableCell colSpan={6}><Typography color="text.secondary" sx={{ py: 3, textAlign: "center" }}>No transactions in this range.</Typography></TableCell></TableRow> :
+                      data?.months.map((month) => <TableRow key={month.monthYear} hover><TableCell sx={{ fontWeight: 800 }}>{month.monthLabel}</TableCell><TableCell align="right">{currency(month.income)}</TableCell><TableCell align="right">{currency(month.expenses)}</TableCell><TableCell align="right" sx={{ color: month.net >= 0 ? "success.main" : "primary.main", fontWeight: 800 }}>{signedCurrency(month.net)}</TableCell><TableCell align="right">{month.startingBalance == null ? "—" : currency(month.startingBalance)}</TableCell><TableCell align="right">{month.endingBalance == null ? "—" : currency(month.endingBalance)}</TableCell></TableRow>)}
                 </TableBody>
               </Table>
             </TableContainer>
@@ -198,6 +221,13 @@ export function RangeReport() {
             </TableContainer>
           </WidgetCard>
         </Grid>
+      </Grid>
+      <Grid container spacing={2} sx={{ mt: 2 }}>
+        {rangeQuery.isLoading ? <Grid size={12}><ChartSkeleton title="Monthly charts" /></Grid> : months.length > 0 && <>
+          <Grid size={12}><IncomeExpenseChart months={months} /></Grid>
+          <Grid size={12}><BalanceTrendChart months={months} /></Grid>
+          <Grid size={12}><BalanceCashflowComboChart months={months} /></Grid>
+        </>}
       </Grid>
     </Box>
   );

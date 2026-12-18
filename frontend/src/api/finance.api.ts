@@ -137,6 +137,8 @@ export interface DateRangeSummary {
     expenses: number;
     net: number;
     transactionCount: number;
+    startingBalance: number | null;
+    endingBalance: number | null;
   }>;
   categorySpend: YearlyCategorySummary[];
 }

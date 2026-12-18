@@ -132,9 +132,14 @@ export class MonthlySummaryService {
   }
 
   async getRange(userId: string, from: string, to: string): Promise<DateRangeSummary> {
-    const [transactions, categories] = await Promise.all([
+    const firstYear = Number(from.slice(0, 4));
+    const lastYear = Number(to.slice(0, 4));
+    const [transactions, categories, balances] = await Promise.all([
       this.transactionRepo.listByDateRange(userId, from, to),
       this.categoryRepo.listByUser(userId, "expense", true),
+      Promise.all(Array.from({ length: lastYear - firstYear + 1 }, (_, i) =>
+        this.monthlyBalanceRepo.listByYear(userId, firstYear + i),
+      )),
     ]);
     const categoriesById = new Map(categories.map((category) => [category.id, category]));
     const days = Math.floor(
@@ -158,6 +163,8 @@ export class MonthlySummaryService {
         expenses: 0,
         net: 0,
         transactionCount: 0,
+        startingBalance: null,
+        endingBalance: null,
       };
       if (transaction.type === "income") current.income += transaction.amount;
       else current.expenses += expenseAmount(transaction);
@@ -165,6 +172,25 @@ export class MonthlySummaryService {
       current.transactionCount += 1;
       monthsById.set(transaction.monthYear, current);
     });
+
+    for (const balance of balances.flat()) {
+      const [year, month] = balance.monthYear.split("-").map(Number);
+      const firstDay = `${balance.monthYear}-01`;
+      const lastDay = `${balance.monthYear}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}`;
+      if (firstDay > to || lastDay < from) continue;
+      const current = monthsById.get(balance.monthYear) ?? {
+        monthYear: balance.monthYear,
+        monthLabel: `${monthLabel(balance.monthYear)} ${year}`,
+        income: 0, expenses: 0, net: 0, transactionCount: 0,
+        startingBalance: null, endingBalance: null,
+      };
+      if (from <= firstDay) current.startingBalance = balance.startingBalance;
+      if (to >= lastDay) {
+        current.endingBalance = balance.endingBalance
+          ?? (from <= firstDay ? balance.startingBalance + current.net : null);
+      }
+      monthsById.set(balance.monthYear, current);
+    }
 
     return {
       from,

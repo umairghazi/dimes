@@ -17,7 +17,7 @@ export interface QueryBuilderMock extends PromiseLike<{ data: unknown; error: un
 }
 
 const fluentMethods = [
-  "select", "eq", "is", "in", "gte", "lte", "order", "insert", "update", "upsert", "delete", "single", "maybeSingle",
+  "select", "eq", "is", "in", "gte", "lte", "order", "range", "insert", "update", "upsert", "delete", "single", "maybeSingle",
 ];
 
 export function createSupabaseMock(results: QueryResult[]) {

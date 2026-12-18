@@ -17,8 +17,10 @@ const dateRangeQuerySchema = z.object({
   if (fromTime > toTime) {
     context.addIssue({ code: "custom", message: "From date must be on or before to date", path: ["from"] });
   }
-  if ((toTime - fromTime) / 86_400_000 > 366) {
-    context.addIssue({ code: "custom", message: "Date range cannot exceed 367 days", path: ["to"] });
+  const limit = new Date(fromTime);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 5);
+  if (toTime > limit.getTime()) {
+    context.addIssue({ code: "custom", message: "Date range cannot exceed five years", path: ["to"] });
   }
 });
 

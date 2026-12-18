@@ -17,6 +17,7 @@ describe("MonthlySummaryService", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    balances.listByYear.mockResolvedValue([]);
     service = new MonthlySummaryService(
       transactions as unknown as TransactionRepository,
       plans as unknown as MonthlyPlanRepository,
@@ -104,9 +105,15 @@ describe("MonthlySummaryService", () => {
       transaction({ id: "apr-refund", date: "2026-04-03", monthYear: "2026-04", type: "expense_refund", amount: 20, categoryId: "home" }),
     ]);
     categories.listByUser.mockResolvedValue([category({ id: "home", name: "Home" })]);
+    balances.listByYear.mockResolvedValue([
+      { monthYear: "2026-04", startingBalance: 50, endingBalance: null },
+      { monthYear: "2026-05", startingBalance: -50, endingBalance: 500 },
+    ]);
     const result = await service.getRange("user", "2026-04-01", "2026-05-01");
     expect(result.days).toBe(31);
     expect(result.transactionCount).toBe(3);
+    expect(result.months[0]).toMatchObject({ startingBalance: 50, endingBalance: -50 });
+    expect(result.months[1]).toMatchObject({ startingBalance: -50, endingBalance: null });
     expect(result.totals).toEqual({ income: 500, expenses: 100, net: 400, averageDailySpend: 100 / 31 });
     expect(result.months).toEqual([
       expect.objectContaining({ monthYear: "2026-04", monthLabel: "Apr 2026", income: 0, expenses: 100, net: -100, transactionCount: 2 }),

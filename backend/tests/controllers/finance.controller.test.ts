@@ -122,10 +122,10 @@ describe("finance controller", () => {
     await getYearlySummary(yearly.req, yearly.res, yearly.next);
     expect(yearly.monthlySummaryService.getYear).toHaveBeenCalledWith("user", 2026);
 
-    const range = harness({ query: { from: "2026-04-01", to: "2026-09-30" } });
+    const range = harness({ query: { from: "2023-04-01", to: "2026-09-30" } });
     range.monthlySummaryService.getRange.mockResolvedValue({ from: "2026-04-01" });
     await getDateRangeSummary(range.req, range.res, range.next);
-    expect(range.monthlySummaryService.getRange).toHaveBeenCalledWith("user", "2026-04-01", "2026-09-30");
+    expect(range.monthlySummaryService.getRange).toHaveBeenCalledWith("user", "2023-04-01", "2026-09-30");
   });
 
   it("lists, upserts, and deletes plans", async () => {
@@ -179,7 +179,7 @@ describe("finance controller", () => {
     [getSummary, { query: {} }],
     [getYearlySummary, { query: { year: "1999" } }],
     [getDateRangeSummary, { query: { from: "2026-10-01", to: "2026-09-01" } }],
-    [getDateRangeSummary, { query: { from: "2025-01-01", to: "2026-09-01" } }],
+    [getDateRangeSummary, { query: { from: "2020-01-01", to: "2025-01-02" } }],
     [upsertMonthlyPlan, { body: { monthYear: "bad", categoryName: "", type: "expense", plannedAmount: -1 } }],
     [upsertMonthlyBalance, { body: { monthYear: "2026-09", startingBalance: "-1" } }],
   ])("forwards validation failures from %s", async (handler, request) => {

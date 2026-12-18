@@ -111,18 +111,24 @@ export class TransactionRepository extends BaseRepository {
   }
 
   async listByDateRange(userId: string, from: string, to: string): Promise<FinanceTransaction[]> {
-    const rows = await this.execute<TransactionRow[]>(
-      "list transactions by date range",
-      this.table()
-        .select("*, categories(id, name)")
-        .eq("user_id", userId)
-        .gte("date", from)
-        .lte("date", to)
-        .order("date", { ascending: true })
-        .order("created_at", { ascending: true }),
-    );
-
-    return (rows ?? []).map(toTransaction);
+    const pageSize = 500;
+    const transactions: FinanceTransaction[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      const rows = await this.execute<TransactionRow[]>(
+        "list transactions by date range",
+        this.table()
+          .select("*, categories(id, name)")
+          .eq("user_id", userId)
+          .gte("date", from)
+          .lte("date", to)
+          .order("date", { ascending: true })
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1),
+      );
+      for (const row of rows ?? []) transactions.push(toTransaction(row));
+      if (!rows || rows.length < pageSize) return transactions;
+    }
   }
 
   async listByMonths(userId: string, months: string[]): Promise<FinanceTransaction[]> {

@@ -56,6 +56,16 @@ describe("TransactionRepository", () => {
     expect(mock.from).not.toHaveBeenCalled();
   });
 
+  it("reads all pages of a date range", async () => {
+    const firstPage = Array.from({ length: 500 }, (_, i) => ({ ...row, id: String(i) }));
+    const mock = createSupabaseMock([{ data: firstPage }, { data: [{ ...row, id: "last" }] }]);
+    const result = await new TransactionRepository(mock.db as unknown as SupabaseClient).listByDateRange("user", "2023-01-01", "2026-12-31");
+    expect(result).toHaveLength(501);
+    expect(result[500].id).toBe("last");
+    expect(calls(mock.builders[1], "range")).toEqual([[500, 999]]);
+    expect(calls(mock.builders[1], "order")).toContainEqual(["id", { ascending: true }]);
+  });
+
   it("creates with derived month and defaults", async () => {
     const uncategorized = { ...row, category_id: null, categories: null, tags: ["one"] };
     const mock = createSupabaseMock([{ data: uncategorized }]);
